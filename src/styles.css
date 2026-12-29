@@ -136,7 +136,7 @@ body{margin:0;background:#1A2025}
 .w2 a:focus-visible,.w2 summary:focus-visible{outline:3px solid #FF6046;outline-offset:2px}
 .w2 summary{list-style:none;justify-content:space-between}.w2 summary::-webkit-details-marker{display:none}
 .w2 details[open] summary svg{transform:rotate(180deg)}
-@media (min-width:860px) and (max-width:1100px){.w2 .m-nav{gap:6px 20px !important;font-size:17px !important}.w2 .m-brand{gap:10px 24px !important}.w2 header{flex-wrap:nowrap !important}.w2 header label{font-size:0 !important;gap:0 !important}}
+@media (min-width:860px) and (max-width:1200px){.w2 .m-nav{gap:6px 20px !important;font-size:17px !important}.w2 .m-brand{gap:10px 24px !important}.w2 header{flex-wrap:nowrap !important}.w2 header label{font-size:0 !important;gap:0 !important}}
 .up2{display:none}
 @media (min-width:1110px){
 .long{position:relative;container-type:size}
@@ -285,3 +285,6 @@ body{margin:0;background:#1A2025}
 @media (max-width:700px){.mrows{grid-template-columns:minmax(0,1fr)}.mnow{grid-template-columns:minmax(0,1fr)}.mchart{padding:12px 12px 8px}.chart{min-height:220px;padding-left:40px}.meta .band{min-height:176px}.meta .band .bt{flex-basis:150px}}
 @media (max-width:385px){.mw .m-nav{font-size:12.5px !important}.mw .m-nav button{letter-spacing:0 !important}}
 @media (max-width:600px){.read{--rw:200px;top:auto;bottom:34px;font-size:13px;padding:7px 9px}}
+/* the top bar stays on one row, then the menu gets its own */
+@media (min-width:860px) and (max-width:1000px){.w2 .m-nav{gap:6px 13px !important;font-size:16px !important}.w2 .m-nav button{letter-spacing:.05em !important}.w2 .m-brand{gap:10px 18px !important}.w2 header>.line{padding:0 14px !important;font-size:16px !important}}
+@media (min-width:701px) and (max-width:859.9px){.w2 .m-brand{display:contents !important}.w2 .m-nav{order:3;width:100%;gap:6px 24px !important;font-size:17px !important}.w2 .m-nav button{letter-spacing:.07em !important}}

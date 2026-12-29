@@ -46,7 +46,7 @@ export function App() {
           ))}
         </nav>
       </div>
-      {page === 'draft' && (<button className="line caps" onClick={() => update({ team: [], role: '', you: null })} style={{ minHeight: '46px', padding: '0 22px', fontWeight: '700', fontSize: '17px' }}>New run</button>)}
+      {page === 'draft' && (<button className="line caps" onClick={() => update({ team: [], role: '', you: null })} style={{ flex: 'none', whiteSpace: 'nowrap', minHeight: '46px', padding: '0 22px', fontWeight: '700', fontSize: '17px' }}>New run</button>)}
     </header>
       {page === 'draft' && <Draft s={s} update={update} go={go} />}
       {page === 'sheet' && <Sheet s={s} update={update} />}
