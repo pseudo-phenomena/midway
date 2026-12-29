@@ -7,9 +7,10 @@ const API = 'https://api.steampowered.com/IDOTA2Match_570/'
 /** Shorter runs are never wins, and would make late items look better than they are. */
 export const MIN_SECONDS = 30 * 60
 export const KEEP_DAYS = 7
-export const MIN_RUNS = 40
-/** For each day since the last run, and at most in one run. */
-const DAILY_REQUESTS = 200, MOST_REQUESTS = 700
+/** An item needs this many runs with a hero, and this share of the hero's runs. Otherwise rare lucky builds win. */
+export const MIN_RUNS = 40, MIN_SHARE = 0.02
+/** For each day since the last run, and at most in one run: about 2 hours every 6 hours. That is a seventh of all matches. */
+const DAILY_REQUESTS = 4_400, MOST_REQUESTS = 1_100
 /** Steam answers about one request every 3 seconds, and refuses some even then. There is no hurry. */
 const PAUSE = 5_000
 /** Net worth steps. Runs are compared with others that had about as much gold. */
@@ -64,7 +65,7 @@ export function itemRates(days: Days): Record<string, [string, number, number][]
       for (const [k, b] of Object.entries(h.items)) items[k] = add(items[k] ?? empty(), b)
     }
     const runs = total(all)
-    const rates = Object.entries(items).filter(([, b]) => total(b) >= MIN_RUNS).map(([k, b]) => {
+    const rates = Object.entries(items).filter(([, b]) => total(b) >= Math.max(MIN_RUNS, runs * MIN_SHARE)).map(([k, b]) => {
       let rate = 0
       for (let i = 0; i < all.length; i += 2) if (all[i]) rate += all[i] / runs * (b[i + 1] + LEAN * all[i + 1] / all[i]) / (b[i] + LEAN)
       return [k, Math.round(rate * 1000) / 10, total(b)] as [string, number, number]
@@ -81,7 +82,7 @@ export const prune = (days: Days, now: number): Days => Object.fromEntries(Objec
  * Other single failures are skipped. If time runs out or Steam stops answering, this returns how far it got
  * and the next run goes on from there.
  */
-export async function collect(days: Days, key: string, last: number | null, { minutes = 120, pause = PAUSE, rest = 5_000 } = {}): Promise<number> {
+export async function collect(days: Days, key: string, last: number | null, { minutes = 150, pause = PAUSE, rest = 5_000, most = MOST_REQUESTS } = {}): Promise<number> {
   const call = async (method: string, query: string, tries?: number) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method, tries)).result
   const batch = async (seq: number, tries?: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`, tries))?.matches ?? []
   const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10', 6))?.matches ?? []
@@ -93,7 +94,7 @@ export async function collect(days: Days, key: string, last: number | null, { mi
   if (!a || !b) throw new Error('Steam sent no matches to measure a day with')
   const perDay = 4_000_000 / (b.start_time - a.start_time) * 86_400
   const start = Math.max(last ?? 0, end - KEEP_DAYS * perDay)
-  const requests = Math.min(MOST_REQUESTS, DAILY_REQUESTS * (end - start) / perDay)
+  const requests = Math.min(most, DAILY_REQUESTS * (end - start) / perDay)
   const step = Math.max(100, (end - start) / requests), stop = Date.now() + minutes * 60_000
   let seq = start, worked = 0, failed = 0, inARow = 0, rests = 0, resting = 0, gap = pause, why = ''
   while (seq < end && Date.now() < stop && inARow < 8) {

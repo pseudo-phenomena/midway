@@ -35,6 +35,10 @@ test('an item needs 40 runs to show, and parts never do', () => {
   expect(shown(40, SATANIC)).toEqual(['satanic'])
   expect(shown(39, SATANIC)).toEqual([])
   expect(shown(500, BLINK)).toEqual([])
+  // with many runs, 40 is too rare to mean anything
+  const days: Days = {}
+  count(days, [...many(40, { items: [SATANIC] }), ...many(3000, {})])
+  expect(itemRates(days).axe).toEqual([])
 })
 
 test('an item two copies of which are carried counts once', () => {
@@ -109,25 +113,25 @@ test('a flaky Steam is skipped over, and a dead one is reported without the key'
   }) as typeof fetch
   try {
     broken = i => i % 5 === 0
-    const days: Days = {}, seq = await collect(days, 'SECRET', null, { pause: 0, rest: 0 })
+    const days: Days = {}, seq = await collect(days, 'SECRET', null, { pause: 0, rest: 0, most: 300 })
     expect(seq).toBe(49_995_000)
-    expect(Object.values(days).reduce((a, d) => a + d.runs, 0)).toBeGreaterThan(500)
+    expect(Object.values(days).reduce((a, d) => a + d.runs, 0)).toBeGreaterThan(200)
     // it dies half way: the next run goes on from there
-    n = 0; broken = i => i > 300
-    const reached = await collect({}, 'SECRET', null, { pause: 0, rest: 0 })
+    n = 0; broken = i => i > 150
+    const reached = await collect({}, 'SECRET', null, { pause: 0, rest: 0, most: 300 })
     expect(reached).toBeLessThan(seq)
     n = 0; broken = () => true
-    await expect(collect({}, 'SECRET', null, { pause: 0, rest: 0 })).rejects.toThrow(/^Steam failed 8 times in a row: Steam GetMatchHistoryBySequenceNum answered 403$/)
+    await expect(collect({}, 'SECRET', null, { pause: 0, rest: 0, most: 300 })).rejects.toThrow(/^Steam failed 8 times in a row: Steam GetMatchHistoryBySequenceNum answered 403$/)
     // too many requests: the same matches are asked for again, so none are missed
     status = 429; n = 0; broken = () => false
     const all: Days = {}, limited: Days = {}, runs = (d: Days) => Object.values(d).reduce((a, x) => a + x.runs, 0)
-    await collect(all, 'SECRET', null, { pause: 0, rest: 0 })
+    await collect(all, 'SECRET', null, { pause: 0, rest: 0, most: 300 })
     n = 0; broken = i => i % 3 !== 0
-    expect(await collect(limited, 'SECRET', null, { pause: 0, rest: 0 })).toBe(seq)
+    expect(await collect(limited, 'SECRET', null, { pause: 0, rest: 0, most: 300 })).toBe(seq)
     expect(runs(limited)).toBe(runs(all))
     // limited the whole time: it gives up when time is up, and the next run starts at the same place
     n = 0; broken = () => true; asked.length = 0
-    const none: Days = {}, stuck = await collect(none, 'SECRET', null, { pause: 0, rest: 0, minutes: 0.002 })
+    const none: Days = {}, stuck = await collect(none, 'SECRET', null, { pause: 0, rest: 0, most: 300, minutes: 0.002 })
     expect(new Set(asked)).toEqual(new Set([Math.round(stuck)]))
     expect(runs(none)).toBe(0)
   } finally { globalThis.fetch = real; quiet.mockRestore() }

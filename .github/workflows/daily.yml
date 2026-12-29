@@ -4,7 +4,8 @@ name: Daily data
 # If it fails, the site stays up on its last good data and GitHub emails the owner.
 on:
   schedule:
-    - cron: '23 9 * * *'
+    # Steam is slow, so each run reads for about 2 hours
+    - cron: '23 3,9,15,21 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,7 +21,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     permissions:
       contents: write
     steps:
