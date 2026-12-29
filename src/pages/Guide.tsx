@@ -67,7 +67,7 @@ export function Guide({ s, update }: { s: State; update: Update }) {
 
   return (
     <>
-      <section className="beam band" aria-label="Hero to look up">
+      <section className="beam band gband" aria-label="Hero to look up">
       <span className="sh bp" aria-hidden="true" style={{ backgroundPosition: v.face }} />
       <div className="bt">
         <h1>
@@ -77,7 +77,7 @@ export function Guide({ s, update }: { s: State; update: Update }) {
       </div>
       <RoleTags roles={v.roles} />
     </section>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '32px', flex: '1' }}>
+      <div className="gcols" style={{ display: 'flex', flexWrap: 'wrap', gap: '32px', flex: '1' }}>
       <section style={{ flex: '1 1 560px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div className="m-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', minHeight: '30px' }}>
           <h2 style={{ margin: '0', fontSize: '22px', fontWeight: '700' }}>What the tryhards finish with</h2>
@@ -101,7 +101,7 @@ export function Guide({ s, update }: { s: State; update: Update }) {
           </div>
         ))}
         <h3 style={{ margin: '6px 0 0', fontSize: '18px', fontWeight: '700' }}>Broken if you can get it<span style={{ marginLeft: '14px', fontSize: '15px', fontWeight: '500', letterSpacing: '0', textTransform: 'none', color: '#A6B0B8' }}>{DATA.itemRuns ? '% win rate with it, at equal gold' : '% of runs won with it'}</span></h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '12px' }}>
+        <div className="galso" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '12px' }}>
           {v.also.map((a, i) => (
             <span key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
               <span data-tip={a.tip} tabIndex={0} className="si" role="img" aria-label={a.name} style={{ width: '72px', height: '52px', borderRadius: '2px', backgroundPosition: a.pos }} />
@@ -120,10 +120,10 @@ export function Guide({ s, update }: { s: State; update: Update }) {
         <p style={{ margin: '0', fontSize: '16px', lineHeight: '1.45', color: '#C2CAD1' }}>{v.tip}</p>
         <div style={{ flex: '1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', alignContent: 'start' }}>
           {v.lists.map((l, i) => (
-            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '0' }}>
+            <div key={i} className="glist" style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '0' }}>
               <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '700' }}>{l.title}<span className="wl">{l.note}</span></h3>
               {l.rows.map((r, i) => (
-                <div key={i} className="up" style={{ minHeight: '64px', boxSizing: 'border-box', padding: '7px 14px 7px 9px', borderRadius: '2px', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: '12px' }}>
+                <div key={i} className="grow up" style={{ minHeight: '64px', boxSizing: 'border-box', padding: '7px 14px 7px 9px', borderRadius: '2px', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: '12px' }}>
                   <span data-tip={r.tip} tabIndex={r.tip ? 0 : undefined} className={r.pic} role="img" aria-label={r.name} style={{ width: r.w, height: '48px', borderRadius: '2px', display: 'grid', placeItems: 'center', fontWeight: '800', backgroundPosition: r.pos }}>{r.num}</span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' }}>
                     <span style={{ fontSize: '17px', fontWeight: '700', lineHeight: '1.2' }}>{r.name}</span>
