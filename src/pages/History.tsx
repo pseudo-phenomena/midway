@@ -5,6 +5,7 @@ import { Face } from '../parts.tsx'
 
 const LEVELS = ['Which difficulty?', '1 Clown', '2 Joker', '3 Jester', '4 Harlequin', '5 Puppet King', '6 Insanity']
 const SHARD_CELL = 68
+const PER_PAGE = 10
 
 const nameOf = (p?: Person) => p ? p.nick || 'ID ' + p.id : 'Nobody yet'
 const whose = (n: string) => n + (/s$/i.test(n) ? '’' : '’s')
@@ -111,7 +112,11 @@ export function History({ store }: { store: HistoryStore }) {
   const form = draft ?? (h.people.length ? null : blank(true))
   const cur = h.people.find(p => p.id === h.view), me = h.people.find(p => p.id === h.me), mine = !!cur && h.me === h.view
   const runs = h.runs[h.view] ?? [], un = runs.filter(r => !r.d), here = status.id === h.view ? status : null
-  const box = useRef<HTMLElement>(null)
+  const box = useRef<HTMLElement>(null), runList = useRef<HTMLElement>(null)
+  // a new person, or new runs at the top, starts on the first page again
+  const from = h.view + ':' + (runs[0]?.id ?? ''), [at, setAt] = useState({ from, page: 0 })
+  const pages = Math.max(1, Math.ceil(runs.length / PER_PAGE)), page = at.from === from ? Math.min(at.page, pages - 1) : 0
+  const turn = (n: number) => { setAt({ from, page: page + n }); runList.current?.scrollIntoView() }
 
   // someone saved while OpenDota was down still loads the next time you look
   const never = !!cur && !h.runs[cur.id], busy = loading === h.view && !!cur
@@ -175,7 +180,7 @@ export function History({ store }: { store: HistoryStore }) {
     }),
     cards: runs.length ? cards(runs) : [],
     untagged: mine && un.length > 0, untaggedText: plural(un.length, 'run has', 'runs have') + ' no difficulty.', bulk: (d: number) => { if (d) tag(un.map(r => r.id), d) },
-    rows: runs.map(r => ({ ...rowView(r, !!here?.added.includes(r.id), mine ? d => tag([r.id], d) : undefined), seen: () => want(h.view, r), gone: () => skip(r) }))
+    rows: runs.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(r => ({ ...rowView(r, !!here?.added.includes(r.id), mine ? d => tag([r.id], d) : undefined), seen: () => want(h.view, r), gone: () => skip(r) }))
   }
   return (
     <>
@@ -227,7 +232,7 @@ export function History({ store }: { store: HistoryStore }) {
           </div>
         ))}
       </div>)}
-      {v.some && (<section style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      {v.some && (<section ref={runList} style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
           <h2 style={{ margin: '0', fontSize: '24px', fontWeight: '700' }}>Runs</h2>
           {v.untagged && (<label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: '700', color: '#C2CAD1' }}>{v.untaggedText}<select className="in" value="0" onChange={e => v.bulk(+e.target.value)} style={{ minHeight: '44px', padding: '0 12px', borderRadius: '2px', fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
@@ -235,6 +240,13 @@ export function History({ store }: { store: HistoryStore }) {
               </select></label>)}
         </div>
         {v.rows.map(r => <RunRow key={r.id} r={r} />)}
+        {pages > 1 && (
+          <nav aria-label="Pages of runs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '18px', paddingTop: '6px', fontSize: '16px', fontWeight: '700' }}>
+            <button className="line" disabled={!page} onClick={() => turn(-1)} style={{ minHeight: '46px', width: '116px', textAlign: 'center', fontSize: '16px', fontWeight: '700' }}>Newer</button>
+            <span role="status" style={{ minWidth: '110px', textAlign: 'center', color: '#C2CAD1' }}>Page {page + 1} of {pages}</span>
+            <button className="line" disabled={page === pages - 1} onClick={() => turn(1)} style={{ minHeight: '46px', width: '116px', textAlign: 'center', fontSize: '16px', fontWeight: '700' }}>Older</button>
+          </nav>
+        )}
       </section>)}
     </>
   )

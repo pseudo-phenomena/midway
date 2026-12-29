@@ -78,6 +78,7 @@ body{margin:0;background:#1A2025}
 @media (min-width:1300px){.w2 .tiles{grid-template-columns:repeat(8,minmax(0,1fr)) !important}}
 /* controls */
 .w2 .step{background:#2C343B;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.w2 .line:disabled{opacity:.4;pointer-events:none}
 .w2 .step:disabled{background:rgba(44,52,59,.4);color:#75808A;box-shadow:none;cursor:default}
 .w2 .ask{box-shadow:0 0 0 2px #FF6046 inset}
 .w2 .next{background:rgba(9,11,13,.84);box-shadow:0 1px 0 rgba(255,255,255,.09) inset,0 3px 10px rgba(0,0,0,.45)}
