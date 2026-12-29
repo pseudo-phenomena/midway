@@ -118,7 +118,7 @@ export function Guide({ s, update }: { s: State; update: Update }) {
           ))}
         </div>
         <p style={{ margin: '0', fontSize: '16px', lineHeight: '1.45', color: '#C2CAD1' }}>{v.tip}</p>
-        <div style={{ flex: '1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', alignContent: 'start' }}>
+        <div style={{ flex: '1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
           {v.lists.map((l, i) => (
             <div key={i} className="glist" style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '0' }}>
               <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '700' }}>{l.title}<span className="wl">{l.note}</span></h3>

@@ -233,6 +233,8 @@ body{margin:0;background:#1A2025}
 }
 /* upgrades that wrap to two lines still fit a 1080p screen with browser bars */
 @media (min-width:1192px) and (max-height:1000px){.crow{padding-block:4px !important}}
+/* souvenir and augment rows share the height the items column takes, up to a point */
+.grow{flex:1;max-height:112px}
 /* the guide, tightened until it fits an ordinary desktop window */
 @media (min-width:1192px) and (max-height:1100px){
 .gband{min-height:72px;padding-block:8px}.gband .bp{width:100px;height:56px}
