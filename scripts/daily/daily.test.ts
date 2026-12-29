@@ -100,22 +100,35 @@ test('a flaky Steam is skipped over, and a dead one is reported without the key'
   const real = globalThis.fetch, quiet = vi.spyOn(console, 'log').mockImplementation(() => {})
   const NOW = 1798500000, player = { hero_id: 2, net_worth: 20000, item_0: 1 }
   const match = (seq: number) => ({ match_seq_num: seq, start_time: Math.round(NOW - (50_000_000 - seq) / 20), duration: 2400, radiant_win: true, game_mode: 19, lobby_type: 12, players: [player] })
-  let n = 0, broken: (n: number) => boolean = () => false
+  const asked: number[] = []
+  let n = 0, broken: (n: number) => boolean = () => false, status = 403
   globalThis.fetch = (async (url: string) => {
     const seq = +(new URL(url).searchParams.get('start_at_match_seq_num') ?? 50_000_000)
-    if (url.includes('BySequenceNum') && ++n > 2 && broken(n)) return new Response('', { status: 403 })
+    if (url.includes('BySequenceNum') && ++n > 2 && broken(n)) { asked.push(seq); return new Response('', { status }) }
     return Response.json({ result: { matches: [match(seq)] } })
   }) as typeof fetch
   try {
     broken = i => i % 5 === 0
-    const days: Days = {}, seq = await collect(days, 'SECRET', null, { pause: 0 })
+    const days: Days = {}, seq = await collect(days, 'SECRET', null, { pause: 0, rest: 0 })
     expect(seq).toBe(49_995_000)
     expect(Object.values(days).reduce((a, d) => a + d.runs, 0)).toBeGreaterThan(500)
     // it dies half way: the next run goes on from there
     n = 0; broken = i => i > 300
-    const reached = await collect({}, 'SECRET', null, { pause: 0 })
+    const reached = await collect({}, 'SECRET', null, { pause: 0, rest: 0 })
     expect(reached).toBeLessThan(seq)
     n = 0; broken = () => true
-    await expect(collect({}, 'SECRET', null, { pause: 0 })).rejects.toThrow(/^Steam failed 8 times in a row: Steam GetMatchHistoryBySequenceNum answered 403$/)
+    await expect(collect({}, 'SECRET', null, { pause: 0, rest: 0 })).rejects.toThrow(/^Steam failed 8 times in a row: Steam GetMatchHistoryBySequenceNum answered 403$/)
+    // too many requests: the same matches are asked for again, so none are missed
+    status = 429; n = 0; broken = () => false
+    const all: Days = {}, limited: Days = {}, runs = (d: Days) => Object.values(d).reduce((a, x) => a + x.runs, 0)
+    await collect(all, 'SECRET', null, { pause: 0, rest: 0 })
+    n = 0; broken = i => i % 3 !== 0
+    expect(await collect(limited, 'SECRET', null, { pause: 0, rest: 0 })).toBe(seq)
+    expect(runs(limited)).toBe(runs(all))
+    // limited the whole time: it gives up when time is up, and the next run starts at the same place
+    n = 0; broken = () => true; asked.length = 0
+    const none: Days = {}, stuck = await collect(none, 'SECRET', null, { pause: 0, rest: 0, minutes: 0.002 })
+    expect(new Set(asked)).toEqual(new Set([Math.round(stuck)]))
+    expect(runs(none)).toBe(0)
   } finally { globalThis.fetch = real; quiet.mockRestore() }
 })

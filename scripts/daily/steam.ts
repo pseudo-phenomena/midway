@@ -1,14 +1,17 @@
 // Counts item win rates from Valve's own list of matches. Only heroes, items and results are kept, never who played.
 import { DETAILS, FINISHED, HERO_BY_DOTA, IDS } from './details.ts'
 import { day } from './dates.ts'
-import { json, sleep } from './net.ts'
+import { json, sleep, TooFast } from './net.ts'
 
 const API = 'https://api.steampowered.com/IDOTA2Match_570/'
 /** Shorter runs are never wins, and would make late items look better than they are. */
 export const MIN_SECONDS = 30 * 60
 export const KEEP_DAYS = 7
 export const MIN_RUNS = 40
-const DAILY_REQUESTS = 200, FIRST_REQUESTS = 700
+/** For each day since the last run, and at most in one run. */
+const DAILY_REQUESTS = 200, MOST_REQUESTS = 700
+/** Steam answers about one request every 3 seconds. Asking faster only gets refused. */
+const PAUSE = 3_000
 /** Net worth steps. Runs are compared with others that had about as much gold. */
 const BANDS = [14_000, 18_000, 22_000, 26_000, 30_000]
 
@@ -74,30 +77,46 @@ export const prune = (days: Days, now: number): Days => Object.fromEntries(Objec
 
 /**
  * Reads matches spread evenly over the time since the last run, and adds them to the days.
- * Steam often fails to answer, so single failures are skipped. If it gets slow or stops, this returns
- * how far it got and the next run goes on from there.
+ * When Steam says it is asked too often, this rests, asks for the same matches again and goes slower from then on.
+ * Other single failures are skipped. If time runs out or Steam stops answering, this returns how far it got
+ * and the next run goes on from there.
  */
-export async function collect(days: Days, key: string, last: number | null, { minutes = 20, pause = 700 } = {}): Promise<number> {
+export async function collect(days: Days, key: string, last: number | null, { minutes = 20, pause = PAUSE, rest = 5_000 } = {}): Promise<number> {
   const call = async (method: string, query: string, tries?: number) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method, tries)).result
   const batch = async (seq: number, tries?: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`, tries))?.matches ?? []
-  const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10'))?.matches ?? []
+  const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10', 6))?.matches ?? []
   if (!latest.length) throw new Error('Steam GetMatchHistory sent no matches')
   const end = Math.max(...latest.map(m => m.match_seq_num)) - 5_000
   if (!Number.isFinite(end)) throw new Error('Steam GetMatchHistory sent no match_seq_num')
   // how many matches a day, to know where a week ago is
-  const [a, b] = [(await batch(end - 4_000_000))[0], (await batch(end))[0]]
+  const [a, b] = [(await batch(end - 4_000_000, 6))[0], (await batch(end, 6))[0]]
   if (!a || !b) throw new Error('Steam sent no matches to measure a day with')
   const perDay = 4_000_000 / (b.start_time - a.start_time) * 86_400
   const start = Math.max(last ?? 0, end - KEEP_DAYS * perDay)
-  const requests = last && start === last ? DAILY_REQUESTS : FIRST_REQUESTS
+  const requests = Math.min(MOST_REQUESTS, DAILY_REQUESTS * (end - start) / perDay)
   const step = Math.max(100, (end - start) / requests), stop = Date.now() + minutes * 60_000
-  let seq = start, worked = 0, failed = 0, inARow = 0, why = ''
-  for (; seq < end && Date.now() < stop && inARow < 8; seq += step) {
-    try { count(days, await batch(seq, 2)); worked++; inARow = 0 } catch (e) { failed++; inARow++; why = e instanceof Error ? e.message : String(e) }
-    await sleep(pause)
+  let seq = start, worked = 0, failed = 0, inARow = 0, rests = 0, resting = 0, gap = pause, why = ''
+  while (seq < end && Date.now() < stop && inARow < 8) {
+    try {
+      count(days, await batch(seq, 1)); worked++; inARow = 0; resting = 0
+      // back to normal speed, but slowly
+      gap = Math.max(pause, gap * 0.97)
+    } catch (e) {
+      if (e instanceof TooFast) {
+        rests++
+        gap = Math.min(10_000, gap * 1.5)
+        resting = Math.min(60_000, Math.max(rest, resting * 2, e.wait))
+        await sleep(Math.min(resting, Math.max(0, stop - Date.now())))
+        continue
+      }
+      failed++; inARow++; why = e instanceof Error ? e.message : String(e)
+    }
+    seq += step
+    // an outage gets a little time to pass
+    await sleep(inARow ? rest * inARow : gap)
   }
   if (!worked && failed) throw new Error(`Steam failed ${failed} times in a row: ${why}`)
-  console.log(`::notice::Steam answered ${worked} of ${worked + failed} requests and covered ${Math.round(Math.min(1, (seq - start) / (end - start)) * 100)}% of the time since the last run${why && '. Last failure: ' + why}`)
+  console.log(`::notice::Steam answered ${worked} of ${worked + failed} requests, asked us to slow down ${rests} times, and covered ${Math.round(Math.min(1, (seq - start) / (end - start)) * 100)}% of the time since the last run${why && '. Last failure: ' + why}`)
   // the ones that failed at the end are asked again next time
   return Math.min(end, seq - inARow * step)
 }
