@@ -29,7 +29,10 @@ jobs:
       - name: Use the newest data
         run: |
           if git fetch --depth 1 origin data; then
-            git show FETCH_HEAD:midway.json > src/data/midway.json
+            git show FETCH_HEAD:midway.json > newest.json
+            # data from before the Meta page has no daily win rates, so the ones kept here are used
+            jq -s '.[0] + {meta: (.[0].meta // .[1].meta)}' newest.json src/data/midway.json > both.json
+            mv both.json src/data/midway.json
             npm test
           fi
       - run: npm run build

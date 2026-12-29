@@ -26,7 +26,7 @@ mkdirSync(steam, { recursive: true })
 
 const old: Days = Object.fromEntries(readdirSync(steam).filter(f => /^\d/.test(f)).map(f => [f.slice(0, 10), read(join(steam, f))]))
 const ratesByDay: Rates = read(existsSync(ratesFile) ? ratesFile : fileURLToPath(new URL('./rates.json', import.meta.url)))
-const [oracle, replays, seq] = await Promise.all([fetchOracle(), fetchReplays(), collect(old, key, existsSync(stateFile) ? read(stateFile).seq : null), collectRates(ratesByDay)])
+const [oracle, replays, seq] = await Promise.all([fetchOracle(), fetchReplays(), collect(old, key, existsSync(stateFile) ? read(stateFile).seq : null, { rates: ratesByDay }), collectRates(ratesByDay)])
 const kept = prune(old, Date.now() / 1000), dates = Object.keys(kept).sort()
 // the counts are kept even if the rest fails, so the next run does not start over
 for (const f of readdirSync(steam)) if (/^\d/.test(f) && !kept[f.slice(0, 10)]) rmSync(join(steam, f))

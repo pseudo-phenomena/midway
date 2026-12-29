@@ -1,28 +1,38 @@
-// Win rate of every hero on every day of the event, all runs and every difficulty, from OpenDota's public database.
-// OpenDota gives up on big questions and counts them heavily against its limit, so each day is read as
-// a few short slices spread over it, with a pause after each.
+// Win rate of every hero on every day of the event, all runs and every difficulty.
+// The Steam job counts them as it reads. The days before it did come from OpenDota's public database.
+// OpenDota gives up on big questions and counts them heavily against its limit, so each of those
+// days is read as a few short slices spread over it, with a pause after each.
 import { DETAILS, HERO_BY_DOTA } from './details.ts'
 import { day } from './dates.ts'
 import { json, sleep } from './net.ts'
 
 const API = 'https://api.opendota.com/api/explorer?sql='
 export const FIRST_DAY = '2026-12-10'
-/** Hours a slice starts at, and how long it is. Four minutes is about 3,000 runs. */
-const HOURS = [1, 4, 7, 10, 13, 16, 19, 22], SLICE = 240
+/** The last day OpenDota is asked about. */
+const LAST_DAY = '2026-12-29'
+/** Hours a slice starts at, and how long it is. One minute is about 1,000 runs. */
+const HOURS = [1, 4, 7, 10, 13, 16, 19, 22], SLICE = 60
 /** Matches take a while to show up there. */
 const LAG = 2 * 3600
 
 /** Which slices are in, and [runs, wins] for each hero. */
 export interface RateDay { hours: number[]; heroes: Record<string, [number, number]> }
 export type Rates = Record<string, RateDay>
+const DAY = 86_400, start = (d: string) => Date.parse(d + 'T00:00:00Z') / 1000
+/** Shorter than this, someone left before it began. */
+export const REAL_RUN = 180
+export function addRun(rates: Rates, date: string, hero: string, runs: number, wins: number) {
+  const h = (rates[date] ??= { hours: [], heroes: {} }).heroes[hero] ??= [0, 0]
+  h[0] += runs; h[1] += wins
+}
 
-const question = (from: number) => `select hero, count(*)::int n, sum(radiant_win::int)::int w from (select radiant_win, unnest(radiant_team) hero from (select radiant_win, radiant_team from public_matches where start_time >= ${from} and start_time < ${from + SLICE} and game_mode = 19 and lobby_type = 12 and duration >= 180) m) t group by hero`
+const question = (from: number) => `select hero, count(*)::int n, sum(radiant_win::int)::int w from (select radiant_win, unnest(radiant_team) hero from (select radiant_win, radiant_team from public_matches where start_time >= ${from} and start_time < ${from + SLICE} and game_mode = 19 and lobby_type = 12 and duration >= ${REAL_RUN}) m) t group by hero`
 
-/** Adds the slices that are still missing, oldest first. A slice that fails is asked for again next time. */
+/** Adds the slices that are still missing, newest first. A slice that fails is asked for again next time. */
 export async function collectRates(rates: Rates, now = Date.now() / 1000, { minutes = 100, pause = 8_000 } = {}): Promise<void> {
   const stop = Date.now() + minutes * 60_000
   let worked = 0, failed = 0, inARow = 0
-  for (let t = Date.parse(FIRST_DAY + 'T00:00:00Z') / 1000; t < now; t += 86_400) {
+  for (let t = start(LAST_DAY); t >= start(FIRST_DAY); t -= DAY) {
     for (const hour of HOURS) {
       const from = t + hour * 3600
       if (from + SLICE + LAG > now || rates[day(t)]?.hours.includes(hour)) continue
@@ -31,15 +41,14 @@ export async function collectRates(rates: Rates, now = Date.now() / 1000, { minu
         const { rows } = await json(API + encodeURIComponent(question(from)), 'OpenDota', 2) as { rows?: { hero: number; n: number; w: number }[] }
         const known = (rows ?? []).filter(r => HERO_BY_DOTA.has(r.hero))
         if (!known.length) throw new Error('OpenDota sent no runs')
-        const d = rates[day(t)] ??= { hours: [], heroes: {} }
-        d.hours.push(hour)
-        for (const { hero, n, w } of known) { const h = d.heroes[HERO_BY_DOTA.get(hero)!] ??= [0, 0]; h[0] += n; h[1] += w }
+        for (const { hero, n, w } of known) addRun(rates, day(t), HERO_BY_DOTA.get(hero)!, n, w)
+        rates[day(t)].hours.push(hour)
         worked++; inARow = 0
       } catch { failed++; inARow++ }
       await sleep(pause * (inARow + 1))
     }
   }
-  console.log(`::notice::OpenDota answered ${worked} of ${worked + failed} questions about daily win rates`)
+  if (worked + failed) console.log(`::notice::OpenDota answered ${worked} of ${worked + failed} questions about past win rates`)
 }
 
 const round = (n: number) => Math.round(n * 10) / 10

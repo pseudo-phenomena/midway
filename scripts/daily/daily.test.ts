@@ -155,8 +155,9 @@ test('daily win rates: only missing slices are asked for, and a failed one is as
     await collectRates(rates, at('2026-12-12'), opts)
     expect(rates['2026-12-10'].hours).toHaveLength(8)
     expect(rates['2026-12-11'].hours).toEqual([1, 7, 10, 13, 16, 19, 22])
-    // matches of the last two hours may not be in yet
+    // matches of the last two hours may not be in yet, and later days have not happened
     expect(rates['2026-12-12'].hours).toEqual([1, 4, 7])
+    expect(Object.keys(rates)).toHaveLength(3)
     asked.length = 0
     const was = broken; broken = -1
     await collectRates(rates, at('2026-12-12'), opts)
@@ -179,4 +180,11 @@ test('trending needs a real rise, not a lucky day', () => {
   for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) count(flat, [...many(10, { items: [SATANIC], start_time: at(d) }), ...many(90, { start_time: at(d) })])
   count(flat, [...many(12, { items: [SATANIC], start_time: at('2026-12-23') }), ...many(88, { start_time: at('2026-12-23') })])
   expect(trends(flat).items).toEqual([])
+})
+
+test('short runs count for the daily win rate but not for items', () => {
+  const days: Days = {}, rates: Rates = {}
+  count(days, [match(), match({ duration: 700, radiant_win: false }), match({ duration: 100 }), match({ game_mode: 22 })], rates)
+  expect(rates).toEqual({ '2026-12-28': { hours: [], heroes: { axe: [2, 1] } } })
+  expect(days['2026-12-28'].runs).toBe(1)
 })

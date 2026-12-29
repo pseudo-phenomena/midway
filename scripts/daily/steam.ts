@@ -1,6 +1,7 @@
 // Counts item win rates from Valve's own list of matches. Only heroes, items and results are kept, never who played.
 import { DETAILS, FINISHED, HERO_BY_DOTA, IDS } from './details.ts'
 import { day } from './dates.ts'
+import { addRun, REAL_RUN, type Rates } from './rates.ts'
 import { json, sleep, TooFast } from './net.ts'
 
 const API = 'https://api.steampowered.com/IDOTA2Match_570/'
@@ -27,9 +28,12 @@ export type Days = Record<string, Day>
 
 const empty = (): Bands => Array(2 * (BANDS.length + 1)).fill(0)
 
-export function count(days: Days, matches: Iterable<Match>) {
+/** Longer runs count for the items. If given, `rates` gets every real run. */
+export function count(days: Days, matches: Iterable<Match>, rates?: Rates) {
   for (const m of matches) {
-    if (m.game_mode !== 19 || m.lobby_type !== 12 || m.duration < MIN_SECONDS) continue
+    if (m.game_mode !== 19 || m.lobby_type !== 12) continue
+    if (rates && m.duration >= REAL_RUN) for (const p of m.players) { const id = HERO_BY_DOTA.get(p.hero_id); if (id) addRun(rates, day(m.start_time), id, 1, m.radiant_win ? 1 : 0) }
+    if (m.duration < MIN_SECONDS) continue
     const d = days[day(m.start_time)] ??= { runs: 0, heroes: {} }
     d.runs++
     for (const p of m.players) {
@@ -82,7 +86,7 @@ export const prune = (days: Days, now: number): Days => Object.fromEntries(Objec
  * Other single failures are skipped. If time runs out or Steam stops answering, this returns how far it got
  * and the next run goes on from there.
  */
-export async function collect(days: Days, key: string, last: number | null, { minutes = 150, pause = PAUSE, rest = 5_000, most = MOST_REQUESTS } = {}): Promise<number> {
+export async function collect(days: Days, key: string, last: number | null, { minutes = 150, pause = PAUSE, rest = 5_000, most = MOST_REQUESTS, rates = undefined as Rates | undefined } = {}): Promise<number> {
   const call = async (method: string, query: string, tries?: number) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method, tries)).result
   const batch = async (seq: number, tries?: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`, tries))?.matches ?? []
   const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10', 6))?.matches ?? []
@@ -99,7 +103,7 @@ export async function collect(days: Days, key: string, last: number | null, { mi
   let seq = start, worked = 0, failed = 0, inARow = 0, rests = 0, resting = 0, gap = pause, why = ''
   while (seq < end && Date.now() < stop && inARow < 8) {
     try {
-      count(days, await batch(seq, 1)); worked++; inARow = 0; resting = 0
+      count(days, await batch(seq, 1), rates); worked++; inARow = 0; resting = 0
       // back to normal speed, but slowly
       gap = Math.max(pause, gap * 0.97)
     } catch (e) {

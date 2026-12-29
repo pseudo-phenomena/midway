@@ -7,6 +7,8 @@ import type { State, Update } from '../store.ts'
 
 /** Days that make up "now". One day alone jumps about. */
 const NOW = 3
+/** Smaller changes than this many points are mostly luck, so they are left out. */
+const SURE = 2
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
 const one = (n: number) => n.toFixed(1)
 const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -51,7 +53,7 @@ function Chart({ id, average }: { id: string; average: boolean }) {
         {average && <span className="dot" style={{ left: x(i) + '%', top: y(M.average[i]) + '%', background: '#C2CAD1' }} />}
         <span className="dot" style={{ left: x(i) + '%', top: y(line[i]) + '%', background: '#FF6046' }} />
         {at !== null && (
-          <div className="read" style={x(at) > 50 ? { right: `calc(${100 - x(at)}% + 14px)` } : { left: `calc(${x(at)}% + 14px)` }}>
+          <div className="read" style={x(at) > 50 ? { right: `min(calc(${100 - x(at)}% + 14px), calc(100% - var(--rw)))` } : { left: `min(calc(${x(at)}% + 14px), calc(100% - var(--rw)))` }}>
             <span>{date(M.days[at])}</span>
             <span><i style={{ background: '#FF6046' }} /><b>{one(line[at])}%</b>{name}</span>
             {average && <span><i style={{ background: '#C2CAD1' }} /><b>{one(M.average[at])}%</b>Average</span>}
@@ -78,7 +80,7 @@ export function Meta({ s, update, go }: { s: State; update: Update; go: Go }) {
               <button key={h.id} className={h.id === s.hero ? 'mrow hot' : 'mrow up'} aria-pressed={h.id === s.hero} onClick={() => update({ hero: h.id })}>
                 <span className="sh" aria-hidden="true" style={{ backgroundPosition: portraitAt(INDEX[h.id]) }} />
                 <span className="mn">{h.name}</span>
-                <span className="mb" style={{ color: h.by > 0 ? '#7ED957' : '#FF9B85' }}>{Math.abs(h.by) >= 0.5 ? (h.by > 0 ? '+' : '−') + one(Math.abs(h.by)) : ''}</span>
+                <span className="mb" style={{ color: h.by > 0 ? '#7ED957' : '#FF9B85' }}>{Math.abs(h.by) >= SURE ? (h.by > 0 ? '+' : '−') + one(Math.abs(h.by)) : ''}</span>
                 <b>{one(h.now)}%</b>
               </button>
             ))}
