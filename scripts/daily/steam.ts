@@ -72,22 +72,32 @@ export function itemRates(days: Days): Record<string, [string, number, number][]
 
 export const prune = (days: Days, now: number): Days => Object.fromEntries(Object.entries(days).filter(([d]) => d > day(now - KEEP_DAYS * 86_400)))
 
-/** Reads matches spread evenly over the time since the last run, and adds them to the days. */
-export async function collect(days: Days, key: string, last: number | null): Promise<number> {
-  const call = async (method: string, query: string) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method)).result
-  const batch = async (seq: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`)).matches ?? []
-  const newest = Math.max(...(await call('GetMatchHistory', 'matches_requested=10')).matches.map((m: Match) => m.match_seq_num))
-  const end = newest - 5_000
+/**
+ * Reads matches spread evenly over the time since the last run, and adds them to the days.
+ * Steam often fails to answer, so single failures are skipped. If it gets slow or stops, this returns
+ * how far it got and the next run goes on from there.
+ */
+export async function collect(days: Days, key: string, last: number | null, { minutes = 20, pause = 700 } = {}): Promise<number> {
+  const call = async (method: string, query: string, tries?: number) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method, tries)).result
+  const batch = async (seq: number, tries?: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`, tries))?.matches ?? []
+  const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10'))?.matches ?? []
+  if (!latest.length) throw new Error('Steam GetMatchHistory sent no matches')
+  const end = Math.max(...latest.map(m => m.match_seq_num)) - 5_000
+  if (!Number.isFinite(end)) throw new Error('Steam GetMatchHistory sent no match_seq_num')
   // how many matches a day, to know where a week ago is
   const [a, b] = [(await batch(end - 4_000_000))[0], (await batch(end))[0]]
+  if (!a || !b) throw new Error('Steam sent no matches to measure a day with')
   const perDay = 4_000_000 / (b.start_time - a.start_time) * 86_400
   const start = Math.max(last ?? 0, end - KEEP_DAYS * perDay)
   const requests = last && start === last ? DAILY_REQUESTS : FIRST_REQUESTS
-  const step = Math.max(100, (end - start) / requests)
-  let failed = 0
-  for (let seq = start; seq < end; seq += step) {
-    try { count(days, await batch(seq)) } catch (e) { if (++failed > 10) throw e }
-    await sleep(700)
+  const step = Math.max(100, (end - start) / requests), stop = Date.now() + minutes * 60_000
+  let seq = start, worked = 0, failed = 0, inARow = 0, why = ''
+  for (; seq < end && Date.now() < stop && inARow < 8; seq += step) {
+    try { count(days, await batch(seq, 2)); worked++; inARow = 0 } catch (e) { failed++; inARow++; why = e instanceof Error ? e.message : String(e) }
+    await sleep(pause)
   }
-  return end
+  if (!worked && failed) throw new Error(`Steam failed ${failed} times in a row: ${why}`)
+  console.log(`::notice::Steam answered ${worked} of ${worked + failed} requests and covered ${Math.round(Math.min(1, (seq - start) / (end - start)) * 100)}% of the time since the last run${why && '. Last failure: ' + why}`)
+  // the ones that failed at the end are asked again next time
+  return Math.min(end, seq - inARow * step)
 }

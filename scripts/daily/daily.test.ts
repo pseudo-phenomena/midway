@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { problems, type Site } from './check.ts'
 import { span } from './dates.ts'
 import { FINISHED, IDS } from './details.ts'
 import { builds, type Replay } from './replays.ts'
-import { count, type Days, itemRates, type Match, prune } from './steam.ts'
+import { collect, count, type Days, itemRates, type Match, prune } from './steam.ts'
 
 const AXE = 2, BLINK = 1, SATANIC = 156
 const at = (d: string) => Date.parse(d + 'T12:00:00Z') / 1000
@@ -91,4 +91,28 @@ test.each<[string, (s: Site) => void]>([
   const s = good()
   breakIt(s)
   expect(problems(s, good())).not.toEqual([])
+})
+
+test('a flaky Steam is skipped over, and a dead one is reported without the key', async () => {
+  const real = globalThis.fetch, quiet = vi.spyOn(console, 'log').mockImplementation(() => {})
+  const NOW = 1798500000, player = { hero_id: 2, net_worth: 20000, item_0: 1 }
+  const match = (seq: number) => ({ match_seq_num: seq, start_time: Math.round(NOW - (50_000_000 - seq) / 20), duration: 2400, radiant_win: true, game_mode: 19, lobby_type: 12, players: [player] })
+  let n = 0, broken: (n: number) => boolean = () => false
+  globalThis.fetch = (async (url: string) => {
+    const seq = +(new URL(url).searchParams.get('start_at_match_seq_num') ?? 50_000_000)
+    if (url.includes('BySequenceNum') && ++n > 2 && broken(n)) return new Response('', { status: 403 })
+    return Response.json({ result: { matches: [match(seq)] } })
+  }) as typeof fetch
+  try {
+    broken = i => i % 5 === 0
+    const days: Days = {}, seq = await collect(days, 'SECRET', null, { pause: 0 })
+    expect(seq).toBe(49_995_000)
+    expect(Object.values(days).reduce((a, d) => a + d.runs, 0)).toBeGreaterThan(500)
+    // it dies half way: the next run goes on from there
+    n = 0; broken = i => i > 300
+    const reached = await collect({}, 'SECRET', null, { pause: 0 })
+    expect(reached).toBeLessThan(seq)
+    n = 0; broken = () => true
+    await expect(collect({}, 'SECRET', null, { pause: 0 })).rejects.toThrow(/^Steam failed 8 times in a row: Steam GetMatchHistoryBySequenceNum answered 403$/)
+  } finally { globalThis.fetch = real; quiet.mockRestore() }
 })

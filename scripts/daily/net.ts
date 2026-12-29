@@ -17,4 +17,4 @@ export async function download(url: string, name = url, tries = 4): Promise<Buff
   }
 }
 
-export const json = async (url: string, name?: string) => JSON.parse((await download(url, name)).toString('utf8'))
+export const json = async (url: string, name?: string, tries?: number) => JSON.parse((await download(url, name, tries)).toString('utf8'))

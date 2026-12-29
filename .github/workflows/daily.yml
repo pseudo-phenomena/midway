@@ -49,7 +49,12 @@ jobs:
           npm test
           npm run build
       - name: Keep it
+        # the counts are worth keeping even when the new data is not good enough to publish
+        if: ${{ !cancelled() }}
+        env:
+          GOOD: ${{ job.status == 'success' }}
         run: |
+          if [ "$GOOD" != true ]; then git -C live checkout -q HEAD -- midway.json 2>/dev/null || rm -f live/midway.json; fi
           git -C live add -A
           if git -C live diff --cached --quiet; then echo 'Nothing changed'; exit 0; fi
           git -C live -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Data from $(date -u +%F)"
