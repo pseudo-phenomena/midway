@@ -84,8 +84,8 @@ export function Guide({ s, update }: { s: State; update: Update }) {
           <span style={{ fontSize: '15px', color: '#A6B0B8' }}>% of winners</span>
         </div>
         {v.steps.map((r, i) => (
-          <div key={i} data-tip={r.tip} tabIndex={0} className="m-step up" style={{ flex: '1', minHeight: '92px', boxSizing: 'border-box', padding: '10px 18px 10px 12px', borderRadius: '2px', display: 'grid', gridTemplateColumns: '88px minmax(0, 1fr) auto', alignItems: 'center', gap: '16px' }}>
-            <span className="si" aria-hidden="true" style={{ width: '88px', height: '64px', borderRadius: '2px', backgroundPosition: r.pos }} />
+          <div key={i} className="m-step up" style={{ flex: '1', minHeight: '92px', boxSizing: 'border-box', padding: '10px 18px 10px 12px', borderRadius: '2px', display: 'grid', gridTemplateColumns: '88px minmax(0, 1fr) auto', alignItems: 'center', gap: '16px' }}>
+            <span data-tip={r.tip} tabIndex={0} className="si" role="img" aria-label={r.name} style={{ width: '88px', height: '64px', borderRadius: '2px', backgroundPosition: r.pos }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px' }}>
                 <span style={{ fontSize: '20px', fontWeight: '700' }}>{r.name}</span>
@@ -103,8 +103,8 @@ export function Guide({ s, update }: { s: State; update: Update }) {
         <h3 style={{ margin: '6px 0 0', fontSize: '18px', fontWeight: '700' }}>Broken if you can get it<span style={{ marginLeft: '14px', fontSize: '15px', fontWeight: '500', letterSpacing: '0', textTransform: 'none', color: '#A6B0B8' }}>{DATA.itemRuns ? '% win rate with it, at equal gold' : '% of runs won with it'}</span></h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '12px' }}>
           {v.also.map((a, i) => (
-            <span key={i} data-tip={a.tip} tabIndex={0} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-              <span className="si" role="img" aria-label={a.name} style={{ width: '72px', height: '52px', borderRadius: '2px', backgroundPosition: a.pos }} />
+            <span key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
+              <span data-tip={a.tip} tabIndex={0} className="si" role="img" aria-label={a.name} style={{ width: '72px', height: '52px', borderRadius: '2px', backgroundPosition: a.pos }} />
               <span style={{ fontSize: '17px', fontWeight: '800' }}>{a.wr}</span>
               <span aria-hidden="true" style={{ fontSize: '14px', fontWeight: '700', lineHeight: '1.1', textAlign: 'center', color: '#C2CAD1' }}>{a.name}</span>
             </span>
@@ -123,8 +123,8 @@ export function Guide({ s, update }: { s: State; update: Update }) {
             <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '0' }}>
               <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '700' }}>{l.title}<span className="wl">{l.note}</span></h3>
               {l.rows.map((r, i) => (
-                <div key={i} data-tip={r.tip} tabIndex={r.tip ? 0 : undefined} className="up" style={{ minHeight: '64px', boxSizing: 'border-box', padding: '7px 14px 7px 9px', borderRadius: '2px', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: '12px' }}>
-                  <span className={r.pic} aria-hidden="true" style={{ width: r.w, height: '48px', borderRadius: '2px', display: 'grid', placeItems: 'center', fontWeight: '800', backgroundPosition: r.pos }}>{r.num}</span>
+                <div key={i} className="up" style={{ minHeight: '64px', boxSizing: 'border-box', padding: '7px 14px 7px 9px', borderRadius: '2px', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: '12px' }}>
+                  <span data-tip={r.tip} tabIndex={r.tip ? 0 : undefined} className={r.pic} role="img" aria-label={r.name} style={{ width: r.w, height: '48px', borderRadius: '2px', display: 'grid', placeItems: 'center', fontWeight: '800', backgroundPosition: r.pos }}>{r.num}</span>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' }}>
                     <span style={{ fontSize: '17px', fontWeight: '700', lineHeight: '1.2' }}>{r.name}</span>
                     <span className="gsub">{r.sub}</span>

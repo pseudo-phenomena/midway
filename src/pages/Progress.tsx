@@ -88,8 +88,8 @@ export function Progress({ s, tab, update, go, proved, avatar, linked }: { s: St
       </div>
       {v.isTiles && (<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(146px, 1fr))', gap: '16px' }}>
           {v.tiles.map((t, i) => (
-            <button key={i} data-tip={t.tip} className={t.box} onClick={t.tap} aria-pressed={t.on} style={{ padding: '0', borderRadius: '2px', overflow: 'hidden' }}>
-              <span className={t.pic} style={{ position: 'relative', aspectRatio: t.ar, backgroundPosition: t.pos, filter: t.fil }}>{t.on && (<span style={{ position: 'absolute', right: '6px', top: '6px', width: '26px', height: '26px', borderRadius: '50%', background: t.tb, display: 'grid', placeItems: 'center' }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0A0C0E" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></span>)}</span>
+            <button key={i} className={t.box} onClick={t.tap} aria-pressed={t.on} style={{ padding: '0', borderRadius: '2px', overflow: 'hidden' }}>
+              <span data-tip={t.tip} className={t.pic} style={{ position: 'relative', aspectRatio: t.ar, backgroundPosition: t.pos, filter: t.fil }}>{t.on && (<span style={{ position: 'absolute', right: '6px', top: '6px', width: '26px', height: '26px', borderRadius: '50%', background: t.tb, display: 'grid', placeItems: 'center' }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0A0C0E" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></span>)}</span>
               <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '2px', minHeight: '44px', padding: '4px 10px', boxSizing: 'border-box', color: t.fg }}>
                 <span style={{ fontSize: '16px', fontWeight: '700', lineHeight: '1.15' }}>{t.name}</span>
                 <span style={{ fontSize: '13px', fontWeight: '700' }}>{t.sub}</span>

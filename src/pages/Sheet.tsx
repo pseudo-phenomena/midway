@@ -62,8 +62,8 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
         <h2 style={{ margin: '0', fontSize: '25px', fontWeight: '800', lineHeight: '1.1' }} className="keep">Normie build</h2>
         <div className="bgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '10px' }}>
           {v.build.map((r, i) => (
-            <div key={i} data-tip={r.tip} tabIndex={0} className="m-item up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '66px', boxSizing: 'border-box', borderRadius: '2px', padding: '7px 8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="si" aria-hidden="true" style={{ position: 'relative', flex: 'none', height: 'clamp(44px, 3.4cqw, 62px)', aspectRatio: '11 / 8', borderRadius: '2px', backgroundPosition: r.pos }} />
+            <div key={i} className="m-item up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '66px', boxSizing: 'border-box', borderRadius: '2px', padding: '7px 8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span data-tip={r.tip} tabIndex={0} className="si" role="img" aria-label={r.name} style={{ position: 'relative', flex: 'none', height: 'clamp(44px, 3.4cqw, 62px)', aspectRatio: '11 / 8', borderRadius: '2px', backgroundPosition: r.pos }} />
               <span style={{ position: 'relative', minWidth: '0', fontSize: 'clamp(16px, 1.2cqw, 22px)', fontWeight: '700', lineHeight: '1.1' }}>{r.name}</span>
             </div>
           ))}
@@ -75,8 +75,8 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
             <h2 style={{ margin: '0', fontSize: '25px', fontWeight: '800', lineHeight: '1.1' }} className="keep">{c.title}</h2>
             <div className="crows" style={{ flex: '1', display: 'grid', gridTemplateRows: 'repeat(4, 1fr)', gap: '10px' }}>
               {c.rows.map((r, i) => (
-                <div key={i} data-tip={r.tip} tabIndex={0} className="crow up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '74px', boxSizing: 'border-box', borderRadius: '2px', padding: '8px 18px 8px 12px', display: 'flex', alignItems: 'center', gap: '18px' }}>
-                  <span className={r.pic} aria-hidden="true" style={{ position: 'relative', flex: 'none', height: 'clamp(58px, 4.3cqw, 72px)', aspectRatio: r.ar, borderRadius: r.rad, backgroundPosition: r.pos }} />
+                <div key={i} className="crow up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '74px', boxSizing: 'border-box', borderRadius: '2px', padding: '8px 18px 8px 12px', display: 'flex', alignItems: 'center', gap: '18px' }}>
+                  <span data-tip={r.tip} tabIndex={0} className={r.pic} role="img" aria-label={r.name} style={{ position: 'relative', flex: 'none', height: 'clamp(58px, 4.3cqw, 72px)', aspectRatio: r.ar, borderRadius: r.rad, backgroundPosition: r.pos }} />
                   <span style={{ position: 'relative', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                     <span style={{ fontSize: 'clamp(19px, 1.35cqw, 24px)', fontWeight: '700', lineHeight: '1.12' }}>{r.name}</span>
                     <span style={{ fontSize: 'clamp(14px, 1.05cqw, 19px)', fontWeight: '700', lineHeight: '1.15', color: '#A6B0B8' }}>{r.sub}</span>

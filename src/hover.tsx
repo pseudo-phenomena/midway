@@ -136,8 +136,9 @@ export function HoverCard({ render }: { render: (tip: string) => ReactNode }) {
     const blur = () => show(null)
     // lifting a finger also counts as leaving
     const leave = (e: PointerEvent) => { if (e.pointerType !== 'touch') show(null) }
-    const focus = (e: FocusEvent) => { const t = find(e.target); if (t?.matches(':focus-visible')) show(t) }
-    const tap = (e: PointerEvent) => { if (e.pointerType === 'touch') { const t = find(e.target); clearTimeout(timer); setEl(q => t === q || t?.matches('button') ? null : t) } }
+    // a button holds its picture, so focusing the button counts for the picture
+    const focus = (e: FocusEvent) => { const t = e.target; if (t instanceof Element && t.matches(':focus-visible')) show(find(t) ?? t.querySelector<HTMLElement>('[data-tip]')) }
+    const tap = (e: PointerEvent) => { if (e.pointerType === 'touch') { const t = find(e.target); clearTimeout(timer); setEl(q => t === q || t?.closest('button') ? null : t) } }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') show(null) }
     document.addEventListener('pointerover', over)
     document.documentElement.addEventListener('pointerleave', leave)
@@ -174,10 +175,11 @@ export function HoverCard({ render }: { render: (tip: string) => ReactNode }) {
       c.style.top = Math.max(EDGE, y) + 'px'
     }
     place()
-    el.setAttribute('aria-describedby', 'tip')
+    const owner = el.closest('button') ?? el
+    owner.setAttribute('aria-describedby', 'tip')
     addEventListener('scroll', place, { passive: true })
     addEventListener('resize', place)
-    return () => { el.removeAttribute('aria-describedby'); removeEventListener('scroll', place); removeEventListener('resize', place) }
+    return () => { owner.removeAttribute('aria-describedby'); removeEventListener('scroll', place); removeEventListener('resize', place) }
   }, [el, body])
 
   return body && <div ref={card} id="tip" role="tooltip" className="tip">{body}</div>
