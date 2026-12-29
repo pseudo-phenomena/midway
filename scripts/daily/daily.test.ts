@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from 'vitest'
+import { problems, type Site } from './check.ts'
+import { span } from './dates.ts'
+import { DETAILS, FINISHED } from './details.ts'
+import { builds, type Replay } from './replays.ts'
+import { count, type Days, itemRates, type Match, prune } from './steam.ts'
+
+const AXE = 2, BLINK = 1, SATANIC = 156
+const at = (d: string) => Date.parse(d + 'T12:00:00Z') / 1000
+const match = (m: Partial<Match> & { items?: number[]; gold?: number } = {}): Match => ({
+  match_seq_num: 1, start_time: at('2026-12-28'), duration: 2400, radiant_win: true, game_mode: 19, lobby_type: 12,
+  players: [{ hero_id: AXE, net_worth: m.gold ?? 20_000, ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => ['item_' + i, m.items?.[i] ?? 0])) }], ...m
+})
+const many = (n: number, m: Parameters<typeof match>[0]) => Array.from({ length: n }, () => match(m))
+
+test('every finished item has a Dota number, and no number is used twice', () => {
+  const named = Object.values(DETAILS.itemIds)
+  expect([...FINISHED].filter(k => !named.includes(k))).toEqual([])
+  expect(named.length).toBe(new Set(named).size)
+})
+
+test('only Midway runs of 30 minutes or more count', () => {
+  const days: Days = {}
+  count(days, [match(), match({ game_mode: 22 }), match({ lobby_type: 0 }), match({ duration: 1799 })])
+  expect(days['2026-12-28'].runs).toBe(1)
+})
+
+test('an item needs 60 runs to show, and parts never do', () => {
+  const days: Days = {}
+  count(days, [...many(60, { items: [SATANIC] }), ...many(59, { items: [BLINK] })])
+  const shown = itemRates(days).axe.map(r => r[0])
+  expect(shown).toContain('satanic')
+  expect(shown).not.toContain('blink')
+})
+
+test('an item two copies of which are carried counts once', () => {
+  const days: Days = {}
+  count(days, many(60, { items: [SATANIC, SATANIC] }))
+  expect(itemRates(days).axe[0][2]).toBe(60)
+})
+
+test('an expensive item does not look good just because rich teams win', () => {
+  const days: Days = {}
+  // rich runs win 80% and poor ones 20%, with or without the item. Mostly rich runs carry it
+  for (const [gold, rate, with_, without] of [[31_000, 0.8, 900, 100], [15_000, 0.2, 100, 900]]) {
+    count(days, many(with_ * rate, { items: [SATANIC], gold }))
+    count(days, many(with_ * (1 - rate), { items: [SATANIC], gold, radiant_win: false }))
+    count(days, many(without * rate, { gold }))
+    count(days, many(without * (1 - rate), { gold, radiant_win: false }))
+  }
+  expect(itemRates(days).axe[0][1]).toBeCloseTo(50, 0)
+})
+
+test('days older than a week are dropped', () => {
+  const days: Days = {}
+  count(days, [match(), match({ start_time: at('2026-12-21') }), match({ start_time: at('2026-12-22') })])
+  expect(Object.keys(prune(days, at('2026-12-28'))).sort()).toEqual(['2026-12-22', '2026-12-28'])
+})
+
+test('builds count only wins at Puppet King or harder', () => {
+  const run = (win: boolean, diff: number, item: string): Replay => ({ t: 1, win, diff, p: [{ h: AXE, i: { [item]: [] }, s: ['old_pebble'], a: { support_all: 2, event_npc_tiny_grow: 1 } }] })
+  const b = builds([run(true, 5, 'item_satanic'), run(true, 6, 'item_satanic'), run(true, 4, 'item_blink'), run(false, 5, 'item_blink')])
+  expect(b.wins).toBe(2)
+  expect(b.heroes.axe).toMatchObject({ builds: 2, common: [['satanic', 100]], souvenirs: [['old_pebble', 100, 2]], augments: [['Augment Amplifier', 'Any item', -1, 100, 1]], events: [['Tubby', [['Grow', 100], ['Shrink', 0]]]] })
+})
+
+test('dates read well', () => {
+  expect([span(at('2026-12-13'), at('2026-12-15')), span(at('2026-12-30'), at('2027-01-05')), span(at('2026-12-13'), at('2026-12-13'))]).toEqual(['Dec 13 to 15', 'Dec 30 to Jan 5', 'Dec 13'])
+})
+
+const good = (): Site => ({ ...JSON.parse(readFileSync(new URL('../../src/data/midway.json', import.meta.url), 'utf8')), itemRuns: 40_000 })
+
+test('good data passes, on its own and after yesterday', () => {
+  expect(problems(good())).toEqual([])
+  expect(problems(good(), good())).toEqual([])
+})
+
+test.each<[string, (s: Site) => void]>([
+  ['a missing hero', s => { s.heroes.pop() }],
+  ['a number over 100', s => { s.heroes[3].winRate = 140 }],
+  ['a missing number', s => { (s.heroes[3] as { winRate: unknown }).winRate = undefined }],
+  ['a missing pair', s => { s.pairs[4][2] = NaN }],
+  ['too few runs', s => { s.itemRuns = 12 }],
+  ['too few winning builds', s => { s.winningBuilds = 40 }],
+  ['an item with no picture', s => { s.heroes[0].best[0][0] = 'mystery_box' }],
+  ['a big jump', s => { s.heroes[0].winRate += 20 }],
+  ['an empty list', s => { s.heroes[0].best = [] }],
+  ['older data than before', s => { s.date = '2026-12-01' }]
+])('%s stops the update', (_, breakIt) => {
+  const s = good()
+  breakIt(s)
+  expect(problems(s, good())).not.toEqual([])
+})

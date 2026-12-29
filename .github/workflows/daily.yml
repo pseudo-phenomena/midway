@@ -1,0 +1,64 @@
+name: Daily data
+
+# Downloads the sources, counts item win rates, checks everything and republishes only if it passes.
+# If it fails, the site stays up on its last good data and GitHub emails the owner.
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/daily/**', '.github/workflows/daily.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Get the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data > /dev/null; then
+            git fetch --depth 1 origin data
+            git worktree add live FETCH_HEAD
+            git -C live switch -C data
+          else
+            git worktree add --orphan -b data live
+          fi
+      - name: Update the data
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+        run: node scripts/daily/run.ts live
+      - name: Test the site with it
+        run: |
+          if [ -f live/midway.json ]; then cp live/midway.json src/data/midway.json; fi
+          npm test
+          npm run build
+      - name: Keep it
+        run: |
+          git -C live add -A
+          if git -C live diff --cached --quiet; then echo 'Nothing changed'; exit 0; fi
+          git -C live -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Data from $(date -u +%F)"
+          git push origin data
+
+  publish:
+    needs: update
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml

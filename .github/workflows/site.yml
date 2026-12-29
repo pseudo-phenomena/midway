@@ -5,13 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # the daily data job publishes through here too
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: site-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -25,6 +23,12 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Use the newest data
+        run: |
+          if git fetch --depth 1 origin data; then
+            git show FETCH_HEAD:midway.json > src/data/midway.json
+            npm test
+          fi
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
@@ -35,6 +39,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

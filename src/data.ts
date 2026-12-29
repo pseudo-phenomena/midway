@@ -35,6 +35,8 @@ interface Data {
   date: string
   runDates: string
   itemDates: string
+  /** Runs behind the item win rates. Missing in the first snapshot, which came from the wiki. */
+  itemRuns?: number
   baseWinRate: number
   runs: number
   winningBuilds: number
