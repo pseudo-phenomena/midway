@@ -7,7 +7,7 @@ const API = 'https://api.steampowered.com/IDOTA2Match_570/'
 /** Shorter runs are never wins, and would make late items look better than they are. */
 export const MIN_SECONDS = 30 * 60
 export const KEEP_DAYS = 7
-export const MIN_RUNS = 60
+export const MIN_RUNS = 40
 const DAILY_REQUESTS = 200, FIRST_REQUESTS = 700
 /** Net worth steps. Runs are compared with others that had about as much gold. */
 const BANDS = [14_000, 18_000, 22_000, 26_000, 30_000]

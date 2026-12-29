@@ -26,12 +26,15 @@ test('only Midway runs of 30 minutes or more count', () => {
   expect(days['2026-12-28'].runs).toBe(1)
 })
 
-test('an item needs 60 runs to show, and parts never do', () => {
-  const days: Days = {}
-  count(days, [...many(60, { items: [SATANIC] }), ...many(59, { items: [BLINK] })])
-  const shown = itemRates(days).axe.map(r => r[0])
-  expect(shown).toContain('satanic')
-  expect(shown).not.toContain('blink')
+test('an item needs 40 runs to show, and parts never do', () => {
+  const shown = (n: number, item: number) => {
+    const days: Days = {}
+    count(days, many(n, { items: [item] }))
+    return itemRates(days).axe.map(r => r[0])
+  }
+  expect(shown(40, SATANIC)).toEqual(['satanic'])
+  expect(shown(39, SATANIC)).toEqual([])
+  expect(shown(500, BLINK)).toEqual([])
 })
 
 test('an item two copies of which are carried counts once', () => {
