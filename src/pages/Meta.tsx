@@ -1,21 +1,18 @@
 import { type PointerEvent, useState } from 'react'
-import { DATA, heroOf, HEROES, INDEX, itemAt, META as M, portraitAt } from '../data.ts'
+import { BASE, DATA, heroOf, HEROES, INDEX, itemAt, mean, META as M, NOW, portraitAt } from '../data.ts'
 import { InfoCard } from '../hover.tsx'
 import { HeroPicker } from '../parts.tsx'
 import type { Go } from '../route.ts'
 import type { State, Update } from '../store.ts'
 
-/** Days that make up "now". One day alone jumps about. */
-const NOW = 3
 /** Smaller changes than this many points are mostly luck, so they are left out. */
 const SURE = 2
-const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
 const one = (n: number) => n.toFixed(1)
 const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 /** Best win rate of the last few days first, with how far it moved since the days before those. */
 export const ranked = () => HEROES.map(h => {
-  const l = M.heroes[h.id], now = mean(l.slice(-NOW)), before = l.slice(-NOW - 7, -NOW)
+  const now = h.winRate, before = M.heroes[h.id].slice(-NOW - 7, -NOW)
   return { id: h.id, name: h.name, now, by: before.length ? now - mean(before) : 0 }
 }).sort((a, b) => b.now - a.now)
 
@@ -69,7 +66,7 @@ const Up = () => <svg className="rise" viewBox="0 0 12 12" aria-hidden="true"><p
 export function Meta({ s, update, go }: { s: State; update: Update; go: Go }) {
   const [average, setAverage] = useState(true)
   if (M.days.length < 2) return <section style={{ flex: '1' }}><h1 style={{ margin: 0, fontSize: '28px' }}>No daily numbers yet</h1><p>They come with the next update.</p></section>
-  const list = ranked(), me = list.find(h => h.id === s.hero)!, over = me.now - mean(M.average.slice(-NOW))
+  const list = ranked(), me = list.find(h => h.id === s.hero)!, over = me.now - BASE
   return (
     <>
       <div className="meta">

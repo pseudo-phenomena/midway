@@ -2,7 +2,7 @@ import info from '../src/data/info.json'
 import { expect, test } from 'vitest'
 import { blocks } from '../src/hover.tsx'
 import art from '../scripts/art.json'
-import { DATA, FREE, HEROES } from '../src/data.ts'
+import { BASE, DATA, estimate, FREE, HEROES, META } from '../src/data.ts'
 
 test('31 heroes, 9 of them free', () => {
   expect(HEROES).toHaveLength(31)
@@ -57,4 +57,12 @@ test('breaking up hover text loses nothing', () => {
   const all = [info.souvenirs].flatMap(o => Object.values(o as unknown as Record<string, [string, string][]>)).flat().map(p => p[1])
   for (const text of all) expect(blocks(text).join(' ')).toBe(text.replaceAll('\n', ' '))
   expect(blocks('Deals 1.5 damage. ' + 'It goes on for a while and then some more until it is long enough to break. '.repeat(2).trim())).toHaveLength(2)
+})
+
+test('hero win rates are those of the last three days', () => {
+  const last = (l: number[]) => l.slice(-3).reduce((a, b) => a + b, 0) / 3
+  expect(META.days.length).toBeGreaterThanOrEqual(3)
+  for (const h of HEROES) expect(h.winRate).toBeCloseTo(last(META.heroes[h.id]), 6)
+  expect(BASE).toBeCloseTo(last(META.average), 6)
+  expect(estimate([0])).toBeCloseTo(HEROES[0].winRate, 6)
 })

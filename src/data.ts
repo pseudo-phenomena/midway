@@ -17,7 +17,7 @@ export interface Hero {
   portrait: number
   /** Cell in cutouts.webp. */
   cutout: number
-  /** Percent of runs won, every difficulty. */
+  /** Percent of runs won in the last few days, every difficulty. */
   winRate: number
   /** Winning builds at Puppet King or harder that the shares below are out of. */
   builds: number
@@ -67,8 +67,15 @@ export interface Meta {
 }
 
 export const DATA = raw as unknown as Data
-export const HEROES = DATA.heroes
 export const META: Meta = DATA.meta ?? { days: [], average: [], runs: 0, heroes: {}, items: [], builds: [] }
+/** Days that make up "now". One day alone jumps about. */
+export const NOW = 3
+export const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
+/** The last few days, or the older numbers if there are no daily ones. */
+const recent = (l: number[] | undefined, old: number) => l?.length ? mean(l.slice(-NOW)) : old
+/** Average win rate now. */
+export const BASE = recent(META.average, DATA.baseWinRate)
+export const HEROES: Hero[] = DATA.heroes.map(h => ({ ...h, winRate: recent(META.heroes[h.id], h.winRate) }))
 export const INDEX: Record<string, number> = Object.fromEntries(HEROES.map((h, i) => [h.id, i]))
 export const heroOf = (id: string) => HEROES[INDEX[id]]
 export const FREE = HEROES.filter(h => h.free).map(h => h.id)
@@ -102,9 +109,9 @@ export const gold = (n: number) => num(n) + 'g'
 export const pair = (a: number, b: number) => (a < b ? DATA.pairs[a][b - a - 1] : DATA.pairs[b][a - b - 1]) / 10
 /** Estimated win rate for a team of hero indexes: the average, plus each hero, plus each pair. */
 export const estimate = (team: number[]) => {
-  let s = DATA.baseWinRate
+  let s = BASE
   team.forEach((a, i) => {
-    s += HEROES[a].winRate - DATA.baseWinRate
+    s += HEROES[a].winRate - BASE
     for (let j = i + 1; j < team.length; j++) s += pair(a, team[j])
   })
   return s

@@ -10,8 +10,8 @@ export const MIN_SECONDS = 30 * 60
 export const KEEP_DAYS = 7
 /** An item needs this many runs with a hero, and this share of the hero's runs. Otherwise rare lucky builds win. */
 export const MIN_RUNS = 40, MIN_SHARE = 0.02
-/** For each day since the last run, and at most in one run: about 2 hours every 6 hours. That is a seventh of all matches. */
-const DAILY_REQUESTS = 4_400, MOST_REQUESTS = 1_100
+/** For each day since the last run, and at most in one run: about 3 and a half hours every 6 hours. That is over a quarter of all matches. */
+const DAILY_REQUESTS = 8_800, MOST_REQUESTS = 2_200
 /** Steam answers about one request every 3 seconds, and refuses some even then. There is no hurry. */
 const PAUSE = 5_000
 /** Net worth steps. Runs are compared with others that had about as much gold. */
@@ -86,7 +86,7 @@ export const prune = (days: Days, now: number): Days => Object.fromEntries(Objec
  * Other single failures are skipped. If time runs out or Steam stops answering, this returns how far it got
  * and the next run goes on from there.
  */
-export async function collect(days: Days, key: string, last: number | null, { minutes = 150, pause = PAUSE, rest = 5_000, most = MOST_REQUESTS, rates = undefined as Rates | undefined } = {}): Promise<number> {
+export async function collect(days: Days, key: string, last: number | null, { minutes = 240, pause = PAUSE, rest = 5_000, most = MOST_REQUESTS, rates = undefined as Rates | undefined } = {}): Promise<number> {
   const call = async (method: string, query: string, tries?: number) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method, tries)).result
   const batch = async (seq: number, tries?: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`, tries))?.matches ?? []
   const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10', 6))?.matches ?? []
