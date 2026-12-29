@@ -83,51 +83,56 @@ export function Meta({ s, update, go }: { s: State; update: Update; go: Go }) {
             ))}
           </div>
         </section>
-        <section className="mmain" aria-label={me.name}>
-          <div className="beam band sband">
-            <span className="sh bp" aria-hidden="true" style={{ backgroundPosition: portraitAt(INDEX[s.hero]) }} />
-            <div className="bt">
-              <h1><HeroPicker label="Hero" value={s.hero} name={me.name} onPick={id => update({ hero: id })} /></h1>
-              <span className="bn">{one(me.now)}% of runs won, {one(Math.abs(over))} {over < 0 ? 'under' : 'over'} average</span>
+        <div className="mmain">
+          <section className="mhero" aria-label={me.name}>
+            <div className="beam band sband">
+              <span className="sh bp" aria-hidden="true" style={{ backgroundPosition: portraitAt(INDEX[s.hero]) }} />
+              <div className="bt">
+                <h1><HeroPicker label="Hero" value={s.hero} name={me.name} onPick={id => update({ hero: id })} /></h1>
+                <span className="bn">{one(me.now)}% of runs won, {one(Math.abs(over))} {over < 0 ? 'under' : 'over'} average</span>
+              </div>
+              <button className="line" style={{ position: 'relative', minHeight: '40px', padding: '0 18px', fontSize: '16px', fontWeight: 700 }} onClick={() => go('guide')}>Full build</button>
             </div>
-            <button className="line" style={{ position: 'relative', minHeight: '40px', padding: '0 18px', fontSize: '16px', fontWeight: 700 }} onClick={() => go('guide')}>Full build</button>
-          </div>
-          <div className="up mchart">
-            <div className="mhead">
-              <h2>Win rate by day</h2>
-              <button className="avg" role="switch" aria-checked={average} onClick={() => setAverage(!average)}><svg width="26" height="4" aria-hidden="true"><path d="M0 2h26" stroke="#C2CAD1" strokeWidth="2" strokeDasharray="6 4" /></svg>Average<span className="sw" /></button>
+            <div className="up mchart">
+              <div className="mhead">
+                <h2>Win rate by day</h2>
+                <button className="avg" role="switch" aria-checked={average} onClick={() => setAverage(!average)}><svg width="26" height="4" aria-hidden="true"><path d="M0 2h26" stroke="#C2CAD1" strokeWidth="2" strokeDasharray="6 4" /></svg>Average<span className="sw" /></button>
+              </div>
+              <Chart id={s.hero} average={average} />
             </div>
-            <Chart id={s.hero} average={average} />
-          </div>
-          <div className="mnow">
-            <div>
-              <h2>Trending items</h2>
-              <div className="titems">
-                {M.items.slice(0, 5).map(([k, now, before]) => (
-                  <div key={k} className="up trow">
-                    <span className="si" data-tip={'i:' + k} tabIndex={0} role="img" aria-label={DATA.items[k][0]} style={{ backgroundPosition: itemAt(k) }} />
-                    <span className="mn">{DATA.items[k][0]}</span>
-                    <span className="tby"><Up />+{one(now - before)}</span>
-                    <b>{Math.round(now)}%</b>
-                  </div>
-                ))}
-                {!M.items.length && <p>Nothing is moving right now.</p>}
+          </section>
+          <section className="mall" aria-label="All heroes">
+            <div className="mhead"><h2>What everyone’s running</h2><span>all heroes, last 2 days</span></div>
+            <div className="mnow">
+              <div>
+                <h3 className="sub">Trending items</h3>
+                <div className="titems">
+                  {M.items.slice(0, 5).map(([k, now, before]) => (
+                    <div key={k} className="up trow">
+                      <span className="si" data-tip={'i:' + k} tabIndex={0} role="img" aria-label={DATA.items[k][0]} style={{ backgroundPosition: itemAt(k) }} />
+                      <span className="mn">{DATA.items[k][0]}</span>
+                      <span className="tby"><Up />+{one(now - before)}</span>
+                      <b>{Math.round(now)}%</b>
+                    </div>
+                  ))}
+                  {!M.items.length && <p>Nothing is moving right now.</p>}
+                </div>
+              </div>
+              <div>
+                <h3 className="sub">Builds</h3>
+                <div className="tbuilds">
+                  {builds(5).map(([id, items, up]) => (
+                    <div key={id} className="up trow">
+                      <span className="sh" role="img" aria-label={heroOf(id).name} title={heroOf(id).name} style={{ backgroundPosition: portraitAt(INDEX[id]) }} />
+                      <span className="mn">{heroOf(id).name}</span>
+                      {items.map(k => <span key={k} className="ti"><span className="si" data-tip={'i:' + k} tabIndex={0} role="img" aria-label={DATA.items[k][0] + (up.includes(k) ? ', on the rise' : '')} style={{ backgroundPosition: itemAt(k) }} />{up.includes(k) && <Up />}</span>)}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-            <div>
-              <h2>People are running</h2>
-              <div className="tbuilds">
-                {builds(4).map(([id, items, up]) => (
-                  <div key={id} className="up trow">
-                    <span className="sh" role="img" aria-label={heroOf(id).name} title={heroOf(id).name} style={{ backgroundPosition: portraitAt(INDEX[id]) }} />
-                    <span className="mn">{heroOf(id).name}</span>
-                    {items.map(k => <span key={k} className="ti"><span className="si" data-tip={'i:' + k} tabIndex={0} role="img" aria-label={DATA.items[k][0] + (up.includes(k) ? ', on the rise' : '')} style={{ backgroundPosition: itemAt(k) }} />{up.includes(k) && <Up />}</span>)}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
       <InfoCard />
     </>
