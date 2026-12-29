@@ -10,8 +10,8 @@ export const KEEP_DAYS = 7
 export const MIN_RUNS = 40
 /** For each day since the last run, and at most in one run. */
 const DAILY_REQUESTS = 200, MOST_REQUESTS = 700
-/** Steam answers about one request every 3 seconds. Asking faster only gets refused. */
-const PAUSE = 3_000
+/** Steam answers about one request every 3 seconds, and refuses some even then. There is no hurry. */
+const PAUSE = 5_000
 /** Net worth steps. Runs are compared with others that had about as much gold. */
 const BANDS = [14_000, 18_000, 22_000, 26_000, 30_000]
 
@@ -81,7 +81,7 @@ export const prune = (days: Days, now: number): Days => Object.fromEntries(Objec
  * Other single failures are skipped. If time runs out or Steam stops answering, this returns how far it got
  * and the next run goes on from there.
  */
-export async function collect(days: Days, key: string, last: number | null, { minutes = 20, pause = PAUSE, rest = 5_000 } = {}): Promise<number> {
+export async function collect(days: Days, key: string, last: number | null, { minutes = 120, pause = PAUSE, rest = 5_000 } = {}): Promise<number> {
   const call = async (method: string, query: string, tries?: number) => (await json(`${API}${method}/v1/?key=${encodeURIComponent(key)}&${query}`, 'Steam ' + method, tries)).result
   const batch = async (seq: number, tries?: number): Promise<Match[]> => (await call('GetMatchHistoryBySequenceNum', `start_at_match_seq_num=${Math.round(seq)}&matches_requested=100`, tries))?.matches ?? []
   const latest: Match[] = (await call('GetMatchHistory', 'matches_requested=10', 6))?.matches ?? []
@@ -104,7 +104,7 @@ export async function collect(days: Days, key: string, last: number | null, { mi
     } catch (e) {
       if (e instanceof TooFast) {
         rests++
-        gap = Math.min(10_000, gap * 1.5)
+        gap = Math.min(30_000, gap * 1.5)
         resting = Math.min(60_000, Math.max(rest, resting * 2, e.wait))
         await sleep(Math.min(resting, Math.max(0, stop - Date.now())))
         continue
