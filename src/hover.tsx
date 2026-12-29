@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { DATA, itemAt } from './data.ts'
+import { DATA, gold, HEROES, iconAt, itemAt } from './data.ts'
 
-/** [heading or '', text] */
+/** [heading or '', text]. What the event changed is in { }. */
 type Part = [string, string]
 interface Info {
-  /** [stat lines, what it does] */
-  items: Record<string, [string[], Part[]]>
+  /** [stat lines, what it does, how it is used, cooldown, mana] */
+  items: Record<string, [string[], Part[], string, string, string]>
   souvenirs: Record<string, Part[]>
   /** "name|ability|kind" to [[what changes, by how much at each rarity, unit], what it does if it fits any item] */
   augments: Record<string, [[string, string, string][], string]>
@@ -28,7 +28,9 @@ const Numbers = ({ text, tiers }: { text: string; tiers?: boolean }) => text.spl
 
 /** Long paragraphs break between sentences, so no block runs past about three lines. */
 export function blocks(text: string): string[] {
-  return text.split('\n').flatMap(line => {
+  // a change that is a sentence of its own gets its own paragraph
+  return text.replace(/([.!?]) (\{[A-Z])/g, '$1\n$2').replace(/([.!?]\}) /g, '$1\n').split('\n').flatMap(line => {
+    if (line.startsWith('{')) return [line]
     const out: string[] = []
     for (const s of line.split(/(?<=[.!?]) (?=[A-Z])/)) {
       const last = out.length - 1
@@ -40,51 +42,63 @@ export function blocks(text: string): string[] {
 
 const Row = ({ label, by }: { label: string; by: string }) => <span className="tl"><span>{label}</span><b>{by}</b></span>
 
+/** What the event changed is purple, like in the game. */
+const Words = ({ text, tiers }: { text: string; tiers?: boolean }) => text.split(/[{}]/).map((t, i) => i % 2 ? <em key={i}><Numbers text={t} tiers={tiers} /></em> : <Numbers key={i} text={t} tiers={tiers} />)
+
 /** "Radius: 1200" becomes a row, the rest becomes paragraphs. */
 const Text = ({ text, tiers }: { text: string; tiers?: boolean }) => blocks(text).map((t, i) => {
   const row = t.match(/^([A-Z][^:.]{1,30}): ([+-]?\d[^.]{0,22}|[A-Z][\w ]{2,20})$/)
-  return row ? <Row key={i} label={row[1]} by={row[2]} /> : <p key={i}><Numbers text={t} tiers={tiers} /></p>
+  return row ? <Row key={i} label={row[1]} by={row[2]} /> : <p key={i}><Words text={t} tiers={tiers} /></p>
 })
 
-const Parts = ({ parts = [], line, tiers }: { parts?: Part[]; line?: boolean; tiers?: boolean }) => parts.map(([head, text], i) => {
-  const [, kind, name] = head.match(/^(\w+): (.+)$/) ?? [null, '', head.replace(/:$/, '')]
-  return (
-    <div key={i} className={line || i || head ? 'ts cut' : 'ts'}>
-      {head && <span className="th"><b>{name}</b>{kind && <span>{kind}</span>}</span>}
-      <Text text={text} tiers={tiers} />
+/** The game's dial for cooldown and square for mana, with the number next to it. */
+const Cost = ({ what, by }: { what: 'cooldown' | 'mana'; by: string }) => <span className="tc" role="img" aria-label={by + ' ' + what}><i className={what} />{by}</span>
+
+/** One box each. Things you press are blue, everything else is gray. */
+function Boxes({ parts = [], cooldown, mana, tiers }: { parts?: Part[]; cooldown?: string; mana?: string; tiers?: boolean }) {
+  const pressed = (head: string) => /^(Active|Toggle|Use): /.test(head)
+  // the cost belongs to what you press, or to the first heading if there is nothing to press
+  const at = Math.max(parts.findIndex(p => pressed(p[0])), 0)
+  return parts.map(([head, text], i) => (
+    <div key={i} className={pressed(head) ? 'ts on' : 'ts'}>
+      {head && <span className="th"><b>{head.replace(/:$/, '')}</b>{i === at && <>{mana && <Cost what="mana" by={mana} />}{cooldown && <Cost what="cooldown" by={cooldown} />}</>}</span>}
+      {text && <div className="tb"><Text text={text} tiers={tiers} /></div>}
     </div>
-  )
-})
-
-function PlainInfo({ title, parts = [] }: { title: string; parts?: Part[] }) {
-  return (
-    <>
-      <span className="tt">{title}</span>
-      <Parts parts={parts} />
-    </>
-  )
+  ))
 }
 
-function AugmentInfo({ title, lines, text }: { title: string; lines: { label: string; by: string }[]; text: string }) {
+/** Picture, name and one line under it. */
+const Top = ({ pic, pos, title, children }: { pic?: 'item' | 'souvenir' | 'spell'; pos?: string; title: string; children?: ReactNode }) => (
+  <div className="tt">
+    {pic && <span className={(pic === 'item' ? 'si ' : 'sq ') + pic} aria-hidden="true" style={{ backgroundPosition: pos }} />}
+    <div><b>{title}</b>{children}</div>
+  </div>
+)
+
+function AugmentInfo({ names, of, lines, text }: { names: string[]; of: string; lines: { label: string; by: string }[]; text: string }) {
   // augments for souvenirs start at Rare
   const most = Math.max(0, ...[...lines.map(l => l.by), text.match(/\d[\d.]*(?: \/ [\d.]+)+/)?.[0] ?? ''].map(t => t.split(' / ').length))
+  const icon = AUGMENT_ICON.get(names[0] + '|' + of)
   return (
     <>
-      <span className="tt">{title}</span>
-      {lines.length > 0 && <div className="ts" style={{ gap: '3px' }}>{lines.map((l, i) => <span key={i} className="tl"><span>{l.label}</span><span style={{ whiteSpace: 'nowrap' }}><Tiers text={l.by} /></span></span>)}</div>}
-      {text && <Parts parts={[['', text]]} tiers />}
+      <Top pic={icon === undefined ? undefined : 'spell'} pos={icon === undefined ? undefined : iconAt(icon)} title={names.join(', ')}><span>{of}</span></Top>
+      {lines.length > 0 && <div className="ts"><div className="tb">{lines.map((l, i) => <span key={i} className="tl"><span>{l.label}</span><span style={{ whiteSpace: 'nowrap' }}><Tiers text={l.by} /></span></span>)}</div></div>}
+      {text && <Boxes parts={text.split('\n').map(t => ['', t])} tiers />}
       {most > 1 && <span className="tr">{RARITY.slice(4 - most).map(([name, color]) => <span key={name} style={{ color }}>{name}</span>)}</span>}
     </>
   )
 }
+/** "name|ability" to its cell in icons.webp. The ones for any item have no picture. */
+const AUGMENT_ICON = new Map(HEROES.flatMap(h => h.augments.filter(a => a[2] >= 0).map(([name, of, icon]) => [name + '|' + of, icon] as const)))
 
 function ItemInfo({ info, id }: { info: Info; id: string }) {
-  const [stats, parts] = info.items[id] ?? [[], []]
+  const [stats, parts, used, cooldown, mana] = info.items[id] ?? [[], [], '', '', '']
   return (
     <>
-      <span className="tt">{DATA.items[id][0]}</span>
-      {stats.length > 0 && <div className="ts" style={{ gap: '2px' }}>{stats.map(t => <span key={t}><Numbers text={t} /></span>)}</div>}
-      <Parts parts={parts} line={stats.length > 0} />
+      <Top pic="item" pos={itemAt(id)} title={DATA.items[id][0]}><span className="tg"><i />{gold(DATA.items[id][1])}</span></Top>
+      {used && <span className="tu">Ability: <b>{used}</b></span>}
+      {stats.length > 0 && <div className="tq">{stats.map(t => <span key={t}><Numbers text={t} /></span>)}</div>}
+      <Boxes parts={parts} cooldown={cooldown} mana={mana} />
     </>
   )
 }
@@ -94,8 +108,7 @@ export function BuildUp({ id }: { id: string }) {
   const parts = DATA.items[id][3].filter(p => typeof p === 'string')
   return (
     <>
-      <span className="tt">{DATA.items[id][0]}</span>
-      <span>Built from</span>
+      <Top pic="item" pos={itemAt(id)} title={DATA.items[id][0]}><span>Built from</span></Top>
       {parts.map((p, i) => (
         <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, color: '#FFFFFF' }}>
           <span className="si" style={{ flex: 'none', width: '46px', height: '34px', borderRadius: '2px', backgroundPosition: itemAt(p) }} />{DATA.items[p][0]}
@@ -176,13 +189,13 @@ function about(info: Info | null, tip: string) {
   const id = tip.slice(2)
   switch (tip[0]) {
     case 'i': return <ItemInfo info={info} id={id} />
-    case 's': return <PlainInfo title={DATA.souvenirs[id][0]} parts={info.souvenirs[id]} />
+    case 's': return <><Top pic="souvenir" pos={iconAt(DATA.souvenirs[id][1])} title={DATA.souvenirs[id][0]} /><Boxes parts={info.souvenirs[id]} /></>
     case 'a': {
       // several can share a card when they change the same ability. The ability itself is not explained here
       const all = id.split('\n').map(k => ({ name: k.split('|')[0], lines: info.augments[k]?.[0] ?? [], text: info.augments[k]?.[1] ?? '' }))
-      return <AugmentInfo title={all.map(a => a.name).join(', ')} lines={all.flatMap(a => a.lines.map(([label, by, unit]) => ({ label, by: by + unit })))} text={all[0].text} />
+      return <AugmentInfo names={all.map(a => a.name)} of={id.split('\n')[0].split('|')[1]} lines={all.flatMap(a => a.lines.map(([label, by, unit]) => ({ label, by: by + unit })))} text={all[0].text} />
     }
-    default: return <PlainInfo title="Pick one" parts={id.split('|').map(k => [k, info.events[k] ?? ''])} />
+    default: return <><Top title="Pick one" /><Boxes parts={id.split('|').map(k => [k, info.events[k] ?? ''])} /></>
   }
 }
 

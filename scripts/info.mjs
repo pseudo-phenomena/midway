@@ -70,7 +70,8 @@ function value(id, name) {
   const s = typeof v === 'object' ? v.value ?? v[k] : v
   return s === undefined || s === '' ? undefined : spread(s, +t.itembaselevel)
 }
-const plain = s => s.replace(/<br\s*\/?>/gi, '\n').replace(/\\n/g, '\n').replace(/<[^>]*>/g, '').replace(/\\"/g, '"').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim()
+/** What the event changed, purple in the game, is kept in { }. */
+const plain = s => s.replace(/<span class=\\?['"]DarkCarnivalChange\\?['"]>([^]*?)<\/span>/gi, '{$1}').replace(/<br\s*\/?>/gi, '\n').replace(/\\n/g, '\n').replace(/<[^>]*>/g, '').replace(/\\"/g, '"').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim()
 
 const sentence = s => s[0].toUpperCase() + s.slice(1).toLowerCase().replace(/\b(aoe|dps)\b/g, m => m === 'aoe' ? 'AoE' : 'DPS')
 
@@ -82,11 +83,31 @@ function describe(id, text) {
     return v.replace(/^[-+](?=\d)/, '')
   }).replace(/%%/g, '%')
   const known = filled.split(/(?<=[.!?])(?=\s|<)|(?=<br|<h1|\\n)/i).filter(part => !/%[a-z_]\w*%/i.test(part)).join('')
-  return known.split(/<h1>/i).map((part, i) => {
-    if (!i) return ['', plain(part)]
-    const [head, ...rest] = part.split(/<\/h1>/i)
-    return [plain(head), plain(rest.join(' '))]
-  }).filter(p => p[0] || p[1])
+  // like in the game: a heading or a new line starts a box, <br> is a line inside one
+  const out = []
+  for (const line of known.replace(/<h1>/gi, '\\n<h1>').split(/\\n|\n/)) {
+    const [, head = '', body] = line.match(/^\s*<h1>(.*?)<\/h1>(.*)$/i) ?? [null, '', line], last = out.at(-1), words = plain(body)
+    if (!plain(head) && !words) continue
+    // "Radius: 1200" stays with what it is about, and so does text on the line under its heading
+    if (!plain(head) && last && ((last[0] && !last[1]) || /^[A-Z][^:.]{1,30}: [+-]?\d[^.]{0,22}$/.test(words))) last[1] = (last[1] + '\n' + words).trim(); else out.push([plain(head), words])
+  }
+  return out
+}
+
+/** How it is used, in the game's words. Nothing for things that just work. */
+function usedOn(id) {
+  const b = things[id]?.abilitybehavior ?? '', has = k => new RegExp('BEHAVIOR_' + k + '\\b').test(b)
+  if (has('PASSIVE') || !b) return ''
+  const target = has('UNIT_TARGET') && has('POINT') ? 'Unit or Point Target' : has('UNIT_TARGET') ? 'Unit Target' : has('POINT') ? 'Point Target' : has('TOGGLE') ? 'Toggle' : has('NO_TARGET') ? 'No Target' : ''
+  return [has('CHANNELLED') ? 'Channeled' : '', target].filter(Boolean).join(', ')
+}
+const more = (id, k) => { const v = value(id, k); return v && v !== '0' ? v : '' }
+/** [stat lines, boxes, how it is used, cooldown, mana] */
+function card(id, t) {
+  const cooldown = more(id, 'abilitycooldown'), mana = more(id, 'abilitymanacost'), boxes = t ? describe(id, t) : []
+  // these two sit next to the heading, so they are not said again in the text
+  if (boxes.some(b => b[0])) for (const b of boxes) b[1] = b[1].split('\n').filter(l => l !== 'Mana Cost: ' + mana && l !== 'Cooldown: ' + cooldown).join('\n')
+  return [stats(id), boxes, usedOn(id), cooldown, mana]
 }
 
 /** "+45 Health" lines, from entries like "+$health". */
@@ -111,7 +132,7 @@ const LESS = new Set(['abilitycooldown', 'abilitymanacost', 'abilitychargerestor
 const info = { items: {}, souvenirs: {}, augments: {}, events: {} }
 for (const id of Object.keys(details.items)) {
   const real = 'item_' + id, t = tip(real, '_description')
-  info.items[id] = [stats(real), t ? describe(real, t) : []]
+  info.items[id] = card(real, t)
   if (!info.items[id][0].length && !info.items[id][1].length) gaps.push(real + ' has nothing')
   const cost = things[real]?.itemcost
   if (cost && +cost !== details.items[id][1]) console.log('price differs', id, cost, details.items[id][1])

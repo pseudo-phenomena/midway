@@ -29,14 +29,32 @@ body{margin:0;background:#1A2025}
 .mw .full{cursor:default}.mw .full:hover{filter:none}
 .mw .form input:not([type=checkbox]){font:inherit;height:44px;box-sizing:border-box;width:100%;padding:0 12px;border:0;border-radius:2px;font-size:17px;font-weight:700;color:#fff}
 .pop{background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);padding:16px;box-sizing:border-box;z-index:6}
-.tip{position:fixed;z-index:20;width:max-content;max-width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:14px 16px;background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);border-radius:2px;pointer-events:none;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.4;color:#C2CAD1}
+/* the hover card, after the item cards in the game */
+.tip{position:fixed;z-index:20;width:max-content;min-width:min(250px,calc(100vw - 16px));max-width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:0 10px 10px;background:#11171B;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);border-radius:2px;pointer-events:none;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.4;color:#B9C6D2}
 .tip b{color:#fff}
 .tip p{margin:0}
-.tip .ts{display:flex;flex-direction:column;gap:8px}
-.tip .cut{border-top:1px solid #333D45;padding-top:10px}
-.tip .th{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:16px}
-.tip .th span{font-size:13px;font-weight:700;color:#A6B0B8}
-.tip .tt{font-size:18px;font-weight:800;line-height:1.15;color:#fff}
+.tip em{color:#ADA0FF}
+.tip em b{color:#D3CBFF}
+.tip .tt{display:flex;align-items:center;gap:12px;margin:0 -10px;padding:9px 12px;background:linear-gradient(90deg,#39454D,#1E272D)}
+.tip .tt>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tip .tt b{font-size:18px;font-weight:800;line-height:1.1;text-transform:uppercase;letter-spacing:.02em}
+.tip .tt .item{flex:none;width:58px;height:42px;border-radius:2px}
+.tip .tt .souvenir,.tip .tt .spell{flex:none;width:44px;height:44px;border-radius:2px}
+.tip .tt .souvenir{border-radius:50%}
+.tip .tg{display:flex;align-items:center;gap:6px;font-weight:700;color:#FFD24A}
+.tip .tg i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE891,#D99A1C 75%)}
+.tip .tu,.tip .tq,.tip .tr{padding:0 4px}
+.tip .tq{display:flex;flex-direction:column;gap:1px}
+.tip .ts{background:#1E282D;border-radius:2px;overflow:hidden}
+.tip .on{background:#1F2748}
+.tip .th{display:flex;align-items:center;gap:12px;padding:4px 10px;background:linear-gradient(90deg,#3C4F50,#2B393B)}
+.tip .on .th{background:linear-gradient(90deg,#414D94,#2C3566)}
+.tip .th>b{flex:1}
+.tip .tb{display:flex;flex-direction:column;gap:7px;padding:7px 10px 8px}
+.tip .tc{display:flex;align-items:center;gap:5px;font-weight:700;color:#fff}
+.tip .tc i{width:13px;height:13px;border-radius:2px}
+.tip .cooldown{background:conic-gradient(#E9EEF2 0 25%,#7C8894 0)}
+.tip .mana{background:#3FA2F2}
 .tip .tr{display:flex;gap:12px;font-size:13px;font-weight:700}
 .tip .tl{display:flex;justify-content:space-between;gap:14px}
 [data-tip]:not(button){cursor:help}
