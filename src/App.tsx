@@ -6,12 +6,13 @@ import { Credits } from './pages/Credits.tsx'
 import { Draft } from './pages/Draft.tsx'
 import { Guide } from './pages/Guide.tsx'
 import { History } from './pages/History.tsx'
+import { Meta } from './pages/Meta.tsx'
 import { Progress } from './pages/Progress.tsx'
 import { Sheet } from './pages/Sheet.tsx'
 import { type Page, useRoute } from './route.ts'
 import { shown, useStore } from './store.ts'
 
-const NAV: [Page, string][] = [['draft', 'Draft'], ['sheet', 'Cheat sheet'], ['guide', 'Guide'], ['progress', 'Progress'], ['history', 'History']]
+const NAV: [Page, string][] = [['draft', 'Draft'], ['sheet', 'Cheat sheet'], ['guide', 'Guide'], ['meta', 'Meta'], ['progress', 'Progress'], ['history', 'History']]
 
 export function App() {
   const [state, update] = useStore()
@@ -50,6 +51,7 @@ export function App() {
       {page === 'draft' && <Draft s={s} update={update} go={go} />}
       {page === 'sheet' && <Sheet s={s} update={update} />}
       {page === 'guide' && <Guide s={s} update={update} />}
+      {page === 'meta' && <Meta s={s} update={update} go={go} />}
       {page === 'progress' && <Progress s={s} tab={tab} update={update} go={go} proved={proved} linked={!!h.me} avatar={h.people.find(p => p.id === h.me)?.avatar ?? ''} />}
       {page === 'history' && <History store={history} />}
       {page === 'credits' && <Credits />}

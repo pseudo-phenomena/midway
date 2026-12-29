@@ -3,7 +3,7 @@ import { DETAILS } from './details.ts'
 
 type Share = [string, number, number?]
 interface Hero { id: string; winRate: number; builds: number; common: Share[]; best: Share[]; souvenirs: Share[]; moreSouvenirs: Share[]; augments: [string, string, number, number, number][]; events: unknown[]; souvenirItems: Record<string, string[]> }
-export interface Site { date: string; runDates: string; itemDates: string; itemRuns?: number; baseWinRate: number; runs: number; winningBuilds: number; heroes: Hero[]; pairs: number[][] }
+export interface Site { date: string; runDates: string; itemDates: string; itemRuns?: number; baseWinRate: number; runs: number; winningBuilds: number; heroes: Hero[]; pairs: number[][]; meta: { days: string[]; average: number[]; heroes: Record<string, number[]> } }
 
 export function problems(now: Site, before?: Site): string[] {
   const out: string[] = []
@@ -17,6 +17,7 @@ export function problems(now: Site, before?: Site): string[] {
   say(!(now.winningBuilds >= 1_000), `Only ${now.winningBuilds} winning builds`)
   say(!((now.itemRuns ?? 0) >= 5_000), `Only ${now.itemRuns} runs behind the item win rates`)
   say(!/^\d{4}-\d\d-\d\d$/.test(now.date), 'The date is broken')
+  say([now.meta.average, ...ids.map(id => now.meta.heroes[id] ?? [])].some(l => l.length !== now.meta.days.length || !l.every(pct)), 'A daily win rate is missing')
   for (const h of now.heroes) {
     const lists = [h.common, h.best, h.souvenirs, h.moreSouvenirs].flat()
     say(![h.winRate, ...lists.map(x => x[1]), ...h.augments.map(a => a[3])].every(pct), `${h.id} has a number that is not between 0 and 100`)

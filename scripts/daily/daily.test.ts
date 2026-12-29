@@ -4,7 +4,9 @@ import { problems, type Site } from './check.ts'
 import { span } from './dates.ts'
 import { FINISHED, IDS } from './details.ts'
 import { builds, type Replay } from './replays.ts'
+import { collectRates, rateLines, type Rates } from './rates.ts'
 import { collect, count, type Days, itemRates, type Match, prune } from './steam.ts'
+import { trends } from './trends.ts'
 
 const AXE = 2, BLINK = 1, SATANIC = 156
 const at = (d: string) => Date.parse(d + 'T12:00:00Z') / 1000
@@ -92,6 +94,7 @@ test.each<[string, (s: Site) => void]>([
   ['too few winning builds', s => { s.winningBuilds = 40 }],
   ['an item with no picture', s => { s.heroes[0].best[0][0] = 'mystery_box' }],
   ['a big jump', s => { s.heroes[0].winRate += 20 }],
+  ['a missing daily win rate', s => { s.meta.heroes.axe.pop() }],
   ['an empty list', s => { s.heroes[0].best = [] }],
   ['older data than before', s => { s.date = '2026-12-01' }]
 ])('%s stops the update', (_, breakIt) => {
@@ -135,4 +138,45 @@ test('a flaky Steam is skipped over, and a dead one is reported without the key'
     expect(new Set(asked)).toEqual(new Set([Math.round(stuck)]))
     expect(runs(none)).toBe(0)
   } finally { globalThis.fetch = real; quiet.mockRestore() }
+})
+
+test('daily win rates: only missing slices are asked for, and a failed one is asked for again', async () => {
+  const real = globalThis.fetch, quiet = vi.spyOn(console, 'log').mockImplementation(() => {}), asked: number[] = []
+  let broken = -1
+  globalThis.fetch = (async (url: string) => {
+    const from = +new URL(url).searchParams.get('sql')!.match(/start_time >= (\d+)/)![1]
+    asked.push(from)
+    // hero 0 is someone who hides their pick
+    return Response.json(from === broken ? { err: 'timeout' } : { rows: [{ hero: 0, n: 5, w: 5 }, ...Object.keys(IDS.heroes).map(h => ({ hero: +h, n: 100, w: +h === AXE ? 50 : 30 }))] })
+  }) as typeof fetch
+  try {
+    const rates: Rates = {}, opts = { pause: 0 }
+    broken = at('2026-12-11') - 12 * 3600 + 4 * 3600
+    await collectRates(rates, at('2026-12-12'), opts)
+    expect(rates['2026-12-10'].hours).toHaveLength(8)
+    expect(rates['2026-12-11'].hours).toEqual([1, 7, 10, 13, 16, 19, 22])
+    // matches of the last two hours may not be in yet
+    expect(rates['2026-12-12'].hours).toEqual([1, 4, 7])
+    asked.length = 0
+    const was = broken; broken = -1
+    await collectRates(rates, at('2026-12-12'), opts)
+    expect(asked).toEqual([was])
+    const l = rateLines(rates, 400)
+    expect(l.days).toEqual(['2026-12-10', '2026-12-11'])
+    expect(l.heroes.axe).toEqual([50, 50])
+    expect(l.average[0]).toBeCloseTo((50 + 30 * 30) / 31, 1)
+  } finally { globalThis.fetch = real; quiet.mockRestore() }
+})
+
+test('trending needs a real rise, not a lucky day', () => {
+  const days: Days = {}
+  const on = (d: string, with_: number, without: number) => count(days, [...many(with_, { items: [SATANIC], start_time: at(d) }), ...many(without, { start_time: at(d) })])
+  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) on(d, 100, 900)
+  for (const d of ['2026-12-23', '2026-12-24']) on(d, 300, 700)
+  expect(trends(days).items).toEqual([['satanic', 30, 10]])
+  expect(trends(days).builds).toEqual([['axe', ['satanic'], ['satanic']]])
+  const flat: Days = {}
+  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) count(flat, [...many(10, { items: [SATANIC], start_time: at(d) }), ...many(90, { start_time: at(d) })])
+  count(flat, [...many(12, { items: [SATANIC], start_time: at('2026-12-23') }), ...many(88, { start_time: at('2026-12-23') })])
+  expect(trends(flat).items).toEqual([])
 })

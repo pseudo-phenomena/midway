@@ -1,4 +1,4 @@
-import { DATA, DATA_DATE, num } from '../data.ts'
+import { DATA, DATA_DATE, META, num } from '../data.ts'
 
 const CREDITS = [
   { title: 'Numbers', rows: [
@@ -7,6 +7,7 @@ const CREDITS = [
     DATA.itemRuns
       ? { what: 'Item win rates', who: 'Steam Web API', url: 'https://steamcommunity.com/dev', how: 'Our own count of ' + num(DATA.itemRuns) + ' public runs of 30 minutes or more, ' + DATA.itemDates + '. Each item is compared at equal gold, since richer teams win more.', tag: 'Steam' }
       : { what: 'Item win rates', who: 'Midway of Madness wiki', url: 'https://midway-of-madness-wiki.pages.dev/', how: 'About 2 million runs at every difficulty, ' + DATA.itemDates + ', counted with the Steam Web API.', tag: 'Credited' },
+    ...(META.runs ? [{ what: 'Daily win rates', who: 'OpenDota', url: 'https://www.opendota.com/', how: 'A sample of ' + num(META.runs) + ' public runs at every difficulty, spread over each day since Dec 10.', tag: 'Public API' }] : []),
     { what: 'Match history', who: 'OpenDota', url: 'https://www.opendota.com/', how: 'Loaded only for the friend IDs you save.', tag: 'Public API' }
   ] },
   { title: 'Art, ideas and game details', rows: [

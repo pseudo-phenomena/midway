@@ -248,3 +248,34 @@ body{margin:0;background:#1A2025}
 .glist{gap:4px !important}.grow{min-height:50px !important}.grow>span:first-child{height:42px !important}.grow .rnd,.grow .sq{width:42px !important}
 .galso>span{gap:2px !important}.galso .si{width:60px !important;height:44px !important}
 }
+/* the meta page */
+.meta{flex:1;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px}
+.meta h2{margin:0}.meta b{font-weight:800;color:#fff}
+.mlist,.mmain{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;min-height:28px}.mhead>span{font-size:15px;color:#A6B0B8}
+.mrows{flex:1;display:grid;grid-template-rows:repeat(16,minmax(0,1fr));grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
+.mrow{display:flex;align-items:center;gap:9px;min-height:40px;box-sizing:border-box;padding:3px 10px 3px 4px;border-radius:2px;font-size:16px !important}
+.mrow .sh{width:57px;height:32px;border-radius:2px}.mn{flex:1;min-width:0;font-weight:700;line-height:1.1}.mb{font-size:13px;font-weight:700}.mrow b{min-width:46px;text-align:right}
+.mchart{flex:1;display:flex;flex-direction:column;gap:14px;padding:14px 20px 12px;border-radius:2px}
+.avg{display:flex;align-items:center;gap:9px;min-height:32px;padding:0;background:transparent;font-size:16px !important;font-weight:700;color:#DCE3E8}
+.sw{position:relative;width:38px;height:20px;border-radius:2px;background:#3A444C}.sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:1px;background:#98A2AA;transition:transform .15s}
+[aria-checked=true]>.sw{background:#56616A}[aria-checked=true]>.sw::after{background:#fff;transform:translateX(18px)}
+.chart{flex:1;display:flex;min-height:200px;padding:8px 10px 26px 46px}
+.plot{position:relative;flex:1;touch-action:pan-y;cursor:crosshair}.plot:focus-visible{outline:3px solid #FF6046;outline-offset:6px}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linejoin:round;stroke-linecap:round}.plot path{vector-effect:non-scaling-stroke}
+.tick{position:absolute;left:0;right:0;height:1px;background:rgba(190,210,225,.14)}.tick>span{position:absolute;right:calc(100% + 10px);top:-10px;font-size:14px;line-height:20px;color:#A6B0B8;font-variant-numeric:tabular-nums}
+.day{position:absolute;top:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;font-size:14px;line-height:18px;color:#A6B0B8}
+.cross{position:absolute;top:0;bottom:0;width:1px;background:#98A2AA}
+.dot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-shadow:0 0 0 2px #0C0F11}
+.read{position:absolute;top:0;z-index:2;display:flex;flex-direction:column;gap:3px;padding:9px 13px;background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 8px 20px rgba(0,0,0,.6);border-radius:2px;pointer-events:none;white-space:nowrap;font-size:15px;color:#C2CAD1}
+.read>span{display:flex;align-items:center;gap:8px}.read i{width:14px;height:3px}
+.mnow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px}.mnow>div{display:flex;flex-direction:column;gap:9px;min-width:0}.mnow p{margin:0;color:#A6B0B8}
+.titems,.tbuilds{display:flex;flex-direction:column;gap:5px}
+.trow{display:flex;align-items:center;gap:10px;min-height:42px;box-sizing:border-box;padding:4px 12px 4px 5px;border-radius:2px;font-size:16px}
+.trow .si{width:46px;height:34px;border-radius:2px}.trow .sh{width:61px;height:34px;border-radius:2px}
+.tby{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:700;color:#7ED957}.rise{width:10px;height:10px}
+.tbuilds .trow{padding-right:5px;gap:5px}.tbuilds .sh{margin-right:7px}.ti{position:relative;flex:0 1 46px;min-width:0}.ti .si{width:100%}.ti .rise{position:absolute;right:0;top:0;width:12px;height:12px;padding:2px;background:#0A0C0E}
+@media (max-width:1191.9px){.meta{grid-template-columns:minmax(0,1fr);gap:16px}.mmain{order:-1}.mrows{grid-template-rows:none;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1500px){.tbuilds .mn{display:none}}
+@media (max-width:700px){.mrows{grid-template-columns:minmax(0,1fr)}.mnow{grid-template-columns:minmax(0,1fr)}.mchart{padding:12px 12px 8px}.chart{min-height:220px;padding-left:40px}.meta .band{min-height:176px}.meta .band .bt{flex-basis:150px}}
+@media (max-width:385px){.mw .m-nav{font-size:12.5px !important}.mw .m-nav button{letter-spacing:0 !important}}

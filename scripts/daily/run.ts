@@ -1,15 +1,19 @@
 // The daily job. Reads and writes one folder, which is a checkout of the `data` branch:
 //   midway.json      what the site uses
+//   rates.json       win rates for each day of the event
 //   steam/state.json the last match read, and steam/2026-12-28.json the counts for a day
 // Usage: STEAM_API_KEY=... node scripts/daily/run.ts <folder>
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { problems, type Site } from './check.ts'
 import { day, span } from './dates.ts'
 import { DETAILS } from './details.ts'
 import { fetchOracle, winRates } from './oracle.ts'
+import { collectRates, rateLines, type Rates } from './rates.ts'
 import { builds, fetchReplays } from './replays.ts'
 import { collect, type Days, itemRates, prune } from './steam.ts'
+import { trends } from './trends.ts'
 
 const dir = process.argv[2], key = process.env.STEAM_API_KEY
 if (!dir) throw new Error('Say which folder holds the data')
@@ -17,15 +21,17 @@ if (!key) throw new Error('STEAM_API_KEY is not set')
 // GitHub shows these lines without signing in. Errors never contain the key, see net.ts
 process.on('uncaughtException', e => { console.log('::error::' + String(e?.stack ?? e).replaceAll(key, 'KEY').split('\n').slice(0, 3).join(' ')); process.exit(1) })
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'))
-const steam = join(dir, 'steam'), stateFile = join(steam, 'state.json'), siteFile = join(dir, 'midway.json')
+const steam = join(dir, 'steam'), stateFile = join(steam, 'state.json'), siteFile = join(dir, 'midway.json'), ratesFile = join(dir, 'rates.json')
 mkdirSync(steam, { recursive: true })
 
 const old: Days = Object.fromEntries(readdirSync(steam).filter(f => /^\d/.test(f)).map(f => [f.slice(0, 10), read(join(steam, f))]))
-const [oracle, replays, seq] = await Promise.all([fetchOracle(), fetchReplays(), collect(old, key, existsSync(stateFile) ? read(stateFile).seq : null)])
+const ratesByDay: Rates = read(existsSync(ratesFile) ? ratesFile : fileURLToPath(new URL('./rates.json', import.meta.url)))
+const [oracle, replays, seq] = await Promise.all([fetchOracle(), fetchReplays(), collect(old, key, existsSync(stateFile) ? read(stateFile).seq : null), collectRates(ratesByDay)])
 const kept = prune(old, Date.now() / 1000), dates = Object.keys(kept).sort()
 // the counts are kept even if the rest fails, so the next run does not start over
 for (const f of readdirSync(steam)) if (/^\d/.test(f) && !kept[f.slice(0, 10)]) rmSync(join(steam, f))
 for (const [d, v] of Object.entries(kept)) writeFileSync(join(steam, d + '.json'), JSON.stringify(v) + '\n')
+writeFileSync(ratesFile, JSON.stringify(ratesByDay) + '\n')
 writeFileSync(stateFile, JSON.stringify({ seq }) + '\n')
 if (!dates.length) {
   // the event is over: leave the last good copy and its date alone
@@ -43,7 +49,8 @@ const site = {
   runDates: rates.dates, itemDates: span(time(dates[0]), time(dates.at(-1)!)), itemRuns: dates.reduce((n, d) => n + kept[d].runs, 0),
   baseWinRate: rates.base, runs: rates.runs, winningBuilds: won.wins,
   heroes, pairs: rates.pairs(heroes.map(h => h.id)),
-  items: DETAILS.items, souvenirs: DETAILS.souvenirs, antiques: DETAILS.antiques, souvenirGroups: DETAILS.souvenirGroups
+  items: DETAILS.items, souvenirs: DETAILS.souvenirs, antiques: DETAILS.antiques, souvenirGroups: DETAILS.souvenirGroups,
+  meta: { ...rateLines(ratesByDay), ...trends(kept) }
 }
 if (won.unknown.length) console.log('::warning::Souvenirs the site does not know yet: ' + won.unknown.join(', '))
 

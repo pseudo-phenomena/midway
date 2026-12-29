@@ -50,10 +50,25 @@ interface Data {
   antiques: string[]
   /** Hero id, or * for shared, to its souvenirs. */
   souvenirGroups: Record<string, string[]>
+  /** Missing until the daily job has run once with it. */
+  meta?: Meta
+}
+export interface Meta {
+  days: string[]
+  /** Win rate of all runs on each day, in percent. */
+  average: number[]
+  runs: number
+  /** Hero id to win rates on each day. */
+  heroes: Record<string, number[]>
+  /** [item, percent of players who carry it now, percent before] */
+  items: [string, number, number][]
+  /** [hero, most carried items now, the ones on the rise], biggest change first */
+  builds: [string, string[], string[]][]
 }
 
 export const DATA = raw as unknown as Data
 export const HEROES = DATA.heroes
+export const META: Meta = DATA.meta ?? { days: [], average: [], runs: 0, heroes: {}, items: [], builds: [] }
 export const INDEX: Record<string, number> = Object.fromEntries(HEROES.map((h, i) => [h.id, i]))
 export const heroOf = (id: string) => HEROES[INDEX[id]]
 export const FREE = HEROES.filter(h => h.free).map(h => h.id)

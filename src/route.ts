@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type Page = 'draft' | 'sheet' | 'guide' | 'progress' | 'history' | 'credits'
+export type Page = 'draft' | 'sheet' | 'guide' | 'meta' | 'progress' | 'history' | 'credits'
 export type ProgressTab = 'have' | 'beat' | 'ant' | 'sou' | 'pts' | 'ach'
 export type Go = (page: Page, tab?: ProgressTab) => void
 
 // The page lives in the address, so Back and reload work without a server.
-const PAGES: Record<Page, string> = { draft: '', sheet: 'cheat-sheet', guide: 'guide', progress: 'progress', history: 'history', credits: 'credits' }
+const PAGES: Record<Page, string> = { draft: '', sheet: 'cheat-sheet', guide: 'guide', meta: 'meta', progress: 'progress', history: 'history', credits: 'credits' }
 const TABS: Record<ProgressTab, string> = { have: 'heroes', beat: 'wins', ant: 'antiques', sou: 'souvenirs', pts: 'points', ach: 'achievements' }
 const find = <K extends string>(names: Record<K, string>, name: string | undefined, other: K) => (Object.keys(names) as K[]).find(k => names[k] === name) ?? other
 
