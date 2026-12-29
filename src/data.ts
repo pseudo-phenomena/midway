@@ -61,11 +61,12 @@ export const HERO_OPTIONS = HEROES.map(h => ({ id: h.id, name: h.name })).sort((
 export const DATA_DATE = new Date(DATA.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export type RoleKey = 'F' | 'D' | 'H' | 'C'
-export const ROLE: Record<RoleKey, { label: string; c: string; d: string }> = {
-  F: { label: 'Frontline', c: '#8FD1E8', d: 'M12 3l7.5 3v5.5c0 4.8-3.2 7.8-7.5 9.5-4.3-1.7-7.5-4.7-7.5-9.5V6z' },
-  D: { label: 'Damage', c: '#FF7A5F', d: 'M20 4l-10 10M20 4h-4.5M20 4v4.5M6 11.5l6.5 6.5M9 15l-5 5' },
-  H: { label: 'Healer', c: '#7ED957', d: 'M12 4.5v15M4.5 12h15' },
-  C: { label: 'Control', c: '#F0C75E', d: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9' }
+/** cell is the item in items.webp that stands for the role: Vanguard, Daedalus, Mekansm, Scythe of Vyse. */
+export const ROLE: Record<RoleKey, { label: string; c: string; cell: number }> = {
+  F: { label: 'Frontline', c: '#8FD1E8', cell: 83 },
+  D: { label: 'Damage', c: '#FF7A5F', cell: 161 },
+  H: { label: 'Healer', c: '#7ED957', cell: 85 },
+  C: { label: 'Control', c: '#F0C75E', cell: 6 }
 }
 export const ROLE_KEYS: RoleKey[] = ['F', 'D', 'H', 'C']
 export const roles = (s: string) => [...s].map(r => ROLE[r as RoleKey])

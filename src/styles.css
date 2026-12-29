@@ -42,6 +42,7 @@ body{margin:0;background:#1A2025}
 .band h1{margin:0;font-size:40px;font-weight:800;line-height:1;letter-spacing:.05em}.band .bn{font-size:16px;font-weight:700;line-height:1.2;color:#C2CAD1}
 .av{flex:none;display:block;overflow:hidden;border-radius:2px;background:#2C343B;box-shadow:0 0 0 1px rgba(190,210,225,.35)}.av img{object-fit:cover}.av :is(svg,img){display:block;width:100%;height:100%}.band .av{width:80px;height:80px}.band:has(.av){padding:6px 22px 6px 6px}
 .gsub{font-size:15px;line-height:1.25;color:#A6B0B8}.withs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px;font-weight:700;line-height:1.1;color:#C2CAD1}.withs:not(:has(.wchip)){display:none}.withs:has(.wchip){margin-top:2px}.wl{font-size:15px;font-weight:500;letter-spacing:0;text-transform:none;color:#A6B0B8;margin-left:10px}
+.rico{position:relative;flex:none;display:block;overflow:hidden;border-radius:50%;transition:box-shadow .25s,filter .25s}.rico>.si{position:absolute;left:50%;top:-4%;height:108%;aspect-ratio:11/8;transform:translateX(-50%)}
 .wchip{display:flex;align-items:center;gap:5px;padding-right:5px;min-height:22px;border-radius:2px;overflow:hidden;background:rgba(150,168,182,.14)}.wchip .si{flex:none;width:30px;height:22px}
 .band .pick{width:fit-content;max-width:100%}
 .mw input:focus-visible{outline:3px solid #FF6046;outline-offset:2px}
@@ -187,7 +188,6 @@ body{margin:0;background:#1A2025}
 .mw .m-ctl,.mw .m-roles{width:100%}
 .mw .m-roles button{flex:1 1 auto;justify-content:center;padding:0 5px !important;gap:4px !important;font-size:13.5px !important}
 .mw .m-roles button>[aria-hidden]{width:20px !important;height:20px !important}
-.mw .m-roles svg{width:14px;height:14px}
 .mw .m-item{gap:8px !important;min-height:56px !important}
 .mw .m-item>span:first-child{height:36px !important}
 .mw .m-item>span:last-child{font-size:15px !important}

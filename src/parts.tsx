@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HERO_OPTIONS, type ROLE, type RoleKey } from './data.ts'
+import { HERO_OPTIONS, itemCell, type ROLE, type RoleKey } from './data.ts'
 
 type Role = (typeof ROLE)[RoleKey]
 
@@ -28,11 +28,20 @@ export function Face({ src, size }: { src: string; size?: string }) {
   )
 }
 
+/** The item that stands for a role, in a ring of the role's color. `quiet` is for a role someone already covers. */
+export function RoleIcon({ role, size, ring = role.c, quiet, glow, label }: { role: Role; size: number; ring?: string; quiet?: boolean; glow?: boolean; label?: string }) {
+  return (
+    <span className="rico" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label} style={{ width: size, height: size, boxShadow: `0 0 0 2px ${quiet ? '#56616A' : ring}` + (glow ? `, 0 0 10px 3px ${role.c}99` : ''), filter: quiet ? 'grayscale(1) brightness(.75)' : 'none' }}>
+      <span className="si" style={{ backgroundPosition: itemCell(role.cell) }} />
+    </span>
+  )
+}
+
 export function RoleTags({ roles }: { roles: Role[] }) {
   return (
     <div className="br" style={{ position: 'relative', display: 'flex', flexWrap: 'wrap', gap: '6px 22px' }}>
       {roles.map(r => (
-        <span key={r.label} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '17px', fontWeight: '700' }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={r.c} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={r.d} /></svg>{r.label}</span>
+        <span key={r.label} style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '17px', fontWeight: '700' }}><RoleIcon role={r} size={28} />{r.label}</span>
       ))}
     </div>
   )
