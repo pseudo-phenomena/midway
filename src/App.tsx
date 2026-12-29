@@ -1,19 +1,25 @@
+import { useMemo } from 'react'
 import { DATA_DATE } from './data.ts'
+import { proof, useHistory } from './history.ts'
 import { Logo } from './Logo.tsx'
 import { Credits } from './pages/Credits.tsx'
 import { Draft } from './pages/Draft.tsx'
 import { Guide } from './pages/Guide.tsx'
+import { History } from './pages/History.tsx'
 import { Progress } from './pages/Progress.tsx'
 import { Sheet } from './pages/Sheet.tsx'
 import { type Page, useRoute } from './route.ts'
 import { shown, useStore } from './store.ts'
 
-const NAV: [Page, string][] = [['draft', 'Draft'], ['sheet', 'Cheat sheet'], ['guide', 'Guide'], ['progress', 'Progress']]
+const NAV: [Page, string][] = [['draft', 'Draft'], ['sheet', 'Cheat sheet'], ['guide', 'Guide'], ['progress', 'Progress'], ['history', 'History']]
 
 export function App() {
   const [state, update] = useStore()
   const { page, tab, go } = useRoute()
-  const s = shown(state)
+  const history = useHistory(), { h } = history
+  // only your own runs count. Friends' runs are never read here
+  const mine = h.runs[h.me], proved = useMemo(() => proof(mine), [mine])
+  const s = shown(state, proved)
   const open = (k: Page) => {
     // the Cheat sheet opens on your locked hero, whoever you looked up on the Guide
     if (k === 'sheet') update(q => ({ hero: q.you ?? q.hero }))
@@ -44,7 +50,8 @@ export function App() {
       {page === 'draft' && <Draft s={s} update={update} go={go} />}
       {page === 'sheet' && <Sheet s={s} update={update} />}
       {page === 'guide' && <Guide s={s} update={update} />}
-      {page === 'progress' && <Progress s={s} tab={tab} update={update} go={go} />}
+      {page === 'progress' && <Progress s={s} tab={tab} update={update} go={go} proved={proved} linked={!!h.me} avatar={h.people.find(p => p.id === h.me)?.avatar ?? ''} />}
+      {page === 'history' && <History store={history} />}
       {page === 'credits' && <Credits />}
       <footer style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '4px 20px', marginTop: '-8px', fontSize: '15px', color: '#A6B0B8' }}>
       <span>Fan-made. Not affiliated with Valve. Data from {DATA_DATE}.</span>

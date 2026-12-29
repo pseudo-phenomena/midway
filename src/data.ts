@@ -74,7 +74,8 @@ export const roles = (s: string) => [...s].map(r => ROLE[r as RoleKey])
 const at = (n: number, cols: number, rows: number) => (n % cols) / (cols - 1) * 100 + '% ' + Math.floor(n / cols) / (rows - 1) * 100 + '%'
 export const portraitAt = (i: number) => at(HEROES[i].portrait, 8, 4)
 export const cutoutAt = (i: number) => at(HEROES[i].cutout, 8, 4)
-export const itemAt = (id: string) => at(DATA.items[id][2], 20, 10)
+export const itemCell = (n: number) => at(n, 20, 10)
+export const itemAt = (id: string) => itemCell(DATA.items[id][2])
 export const iconAt = (n: number) => at(n, 20, 19)
 
 export const pct = (n: number) => Math.round(n) + '%'

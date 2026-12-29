@@ -30,8 +30,7 @@ if (!dates.length) {
 const rates = winRates(oracle), won = builds(replays), items = itemRates(kept), time = (d: string) => Date.parse(d + 'T00:00:00Z') / 1000
 const heroes = Object.entries(DETAILS.heroes).map(([id, h]) => {
   const w = won.heroes[id], usual = new Set(w.common.map(c => c[0]))
-  const { dota: _, ...shown } = h
-  return { id, ...shown, winRate: rates.heroes[id]!, ...w, best: items[id].filter(([k]) => !usual.has(k)).slice(0, 12) }
+  return { id, ...h, winRate: rates.heroes[id]!, ...w, best: items[id].filter(([k]) => !usual.has(k)).slice(0, 12) }
 })
 const site = {
   date: [day(won.newest), dates.at(-1)!].sort().at(-1)!,

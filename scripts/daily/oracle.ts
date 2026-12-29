@@ -1,5 +1,5 @@
 // Hero and pair win rates from Midway Oracle (MIT, ImBIOS).
-import { DETAILS } from './details.ts'
+import { DETAILS, DOTA_BY_HERO } from './details.ts'
 import { json } from './net.ts'
 import { span } from './dates.ts'
 
@@ -15,11 +15,11 @@ export const fetchOracle = (): Promise<Oracle> => json(URL_)
 
 export function winRates(o: Oracle) {
   const rate = new Map(o.heroes.map(h => [h.id, h.winRate]))
-  const heroes = Object.fromEntries(Object.entries(DETAILS.heroes).map(([id, h]) => [id, rate.get(h.dota)]))
+  const heroes = Object.fromEntries(Object.keys(DETAILS.heroes).map(id => [id, rate.get(DOTA_BY_HERO[id])]))
   const lift = new Map(o.synergies.flatMap(s => [[s.heroA + ' ' + s.heroB, s.synergyLift], [s.heroB + ' ' + s.heroA, s.synergyLift]] as [string, number][]))
   return {
     heroes, base: o.meta.overallWinRate, runs: o.meta.totalRuns, dates: span(o.meta.dataRangeStart, o.meta.dataRangeEnd),
     /** Tenths of a percent for each pair, given the order heroes are listed in. */
-    pairs: (order: string[]) => order.slice(0, -1).map((a, i) => order.slice(i + 1).map(b => Math.round(lift.get(DETAILS.heroes[a].dota + ' ' + DETAILS.heroes[b].dota)! * 10)))
+    pairs: (order: string[]) => order.slice(0, -1).map((a, i) => order.slice(i + 1).map(b => Math.round(lift.get(DOTA_BY_HERO[a] + ' ' + DOTA_BY_HERO[b])! * 10)))
   }
 }

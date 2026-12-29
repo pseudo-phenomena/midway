@@ -25,6 +25,8 @@ export interface Saved {
 export interface State extends Saved {
   role: RoleKey | ''
 }
+/** Marks your own runs prove. */
+export type Proof = Partial<Record<Mark, string[]>>
 export type Update = (change: Partial<State> | ((s: State) => Partial<State>)) => void
 
 export const KEY = 'midway'
@@ -70,9 +72,9 @@ export function serialize(s: State): string {
 }
 
 /** Flips one mark. Free heroes are always yours, and beating Puppet King with a hero means you have them. */
-export function flip(s: State, k: Mark, id: string): Partial<State> {
+export function flip(s: State, k: Mark, id: string, proved: Proof = {}): Partial<State> {
   if (k === 'have' && FREE.includes(id)) return {}
-  const on = s[k].includes(id), off = s.off[k] ?? []
+  const on = shown(s, proved)[k].includes(id), off = s.off[k] ?? []
   const out: Partial<State> = { [k]: on ? s[k].filter(x => x !== id) : [...s[k], id], off: { ...s.off, [k]: on ? [...off, id] : off.filter(x => x !== id) } }
   if (k === 'beat' && !on) {
     out.have = [...new Set([...s.have, id])]
@@ -81,8 +83,16 @@ export function flip(s: State, k: Mark, id: string): Partial<State> {
   return out
 }
 
-/** What the pages show. A win only counts while its hero is unlocked. */
-export const shown = (s: State): State => ({ ...s, beat: s.beat.filter(h => s.have.includes(h)) })
+/**
+ * What the pages show: marks made by hand, plus what your own runs prove, minus what you unmarked by hand.
+ * A win only counts while its hero is unlocked.
+ */
+export function shown(s: State, proved: Proof = {}): State {
+  const out = { ...s }
+  for (const k of MARKS) out[k] = [...new Set([...s[k], ...(proved[k] ?? []).filter(x => !s.off[k]?.includes(x))])]
+  out.beat = out.beat.filter(h => out.have.includes(h))
+  return out
+}
 
 // Storage can be turned off or full. The site still works then, it just forgets.
 function read(): string | null {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { problems, type Site } from './check.ts'
 import { span } from './dates.ts'
-import { DETAILS, FINISHED } from './details.ts'
+import { FINISHED, IDS } from './details.ts'
 import { builds, type Replay } from './replays.ts'
 import { count, type Days, itemRates, type Match, prune } from './steam.ts'
 
@@ -15,7 +15,7 @@ const match = (m: Partial<Match> & { items?: number[]; gold?: number } = {}): Ma
 const many = (n: number, m: Parameters<typeof match>[0]) => Array.from({ length: n }, () => match(m))
 
 test('every finished item has a Dota number, and no number is used twice', () => {
-  const named = Object.values(DETAILS.itemIds)
+  const named = Object.values(IDS.items)
   expect([...FINISHED].filter(k => !named.includes(k))).toEqual([])
   expect(named.length).toBe(new Set(named).size)
 })

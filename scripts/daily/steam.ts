@@ -1,5 +1,5 @@
 // Counts item win rates from Valve's own list of matches. Only heroes, items and results are kept, never who played.
-import { DETAILS, FINISHED, HERO_BY_DOTA } from './details.ts'
+import { DETAILS, FINISHED, HERO_BY_DOTA, IDS } from './details.ts'
 import { day } from './dates.ts'
 import { json, sleep } from './net.ts'
 
@@ -33,7 +33,7 @@ export function count(days: Days, matches: Iterable<Match>) {
       if (!id) continue
       const h = d.heroes[id] ??= { all: empty(), items: {} }
       const at = 2 * BANDS.filter(b => (p.net_worth ?? 0) >= b).length
-      const items = new Set([0, 1, 2, 3, 4, 5].map(n => DETAILS.itemIds[String(p['item_' + n])]).filter(k => k && FINISHED.has(k)))
+      const items = new Set([0, 1, 2, 3, 4, 5].map(n => IDS.items[String(p['item_' + n])]).filter(k => k && FINISHED.has(k)))
       // a scepter that was used up still counts
       if (p.aghanims_scepter) items.add('ultimate_scepter')
       for (const b of [h.all, ...[...items].map(k => h.items[k] ??= empty())]) { b[at]++; if (m.radiant_win) b[at + 1]++ }

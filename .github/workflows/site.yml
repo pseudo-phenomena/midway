@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # the newest code, even if a long daily update started before it was pushed
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24

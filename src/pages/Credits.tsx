@@ -6,7 +6,8 @@ const CREDITS = [
     { what: 'Builds, souvenirs, augments and event picks', who: 'Midway of Madness Plus by Umid Sodikov', url: 'https://github.com/umidsodikov/midway-of-madness-plus', how: 'What players had at the end of ' + num(DATA.winningBuilds) + ' winning replays at Puppet King or harder, up to ' + DATA_DATE + '.', tag: 'MIT license' },
     DATA.itemRuns
       ? { what: 'Item win rates', who: 'Steam Web API', url: 'https://steamcommunity.com/dev', how: 'Our own count of ' + num(DATA.itemRuns) + ' public runs of 30 minutes or more, ' + DATA.itemDates + '. Each item is compared at equal gold, since richer teams win more.', tag: 'Steam' }
-      : { what: 'Item win rates', who: 'Midway of Madness wiki', url: 'https://midway-of-madness-wiki.pages.dev/', how: 'About 2 million runs at every difficulty, ' + DATA.itemDates + ', counted with the Steam Web API.', tag: 'Credited' }
+      : { what: 'Item win rates', who: 'Midway of Madness wiki', url: 'https://midway-of-madness-wiki.pages.dev/', how: 'About 2 million runs at every difficulty, ' + DATA.itemDates + ', counted with the Steam Web API.', tag: 'Credited' },
+    { what: 'Match history', who: 'OpenDota', url: 'https://www.opendota.com/', how: 'Loaded only for the friend IDs you save.', tag: 'Public API' }
   ] },
   { title: 'Art, ideas and game details', rows: [
     { what: 'Hero, item and ability art', who: 'Dota 2 by Valve', url: 'https://www.dota2.com/', how: 'Taken from Valve’s own image server. All of it belongs to Valve.', tag: 'Valve' },
@@ -51,7 +52,7 @@ export function Credits() {
         </div>
         <div className="in" style={{ borderRadius: '2px', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
           <h2 style={{ margin: '0', fontSize: '19px', fontWeight: '700' }} className="sub">Your data</h2>
-          <span style={{ fontSize: '16px', lineHeight: '1.5', color: '#C2CAD1' }}>What you mark stays in this browser. There are no accounts, and nothing you mark is sent anywhere.</span>
+          <span style={{ fontSize: '16px', lineHeight: '1.5', color: '#C2CAD1' }}>What you mark stays in this browser. So do the friend IDs and nicknames you save. An ID is sent to OpenDota to load its runs, and nowhere else.</span>
         </div>
       </div>
       <details className="in" style={{ borderRadius: '2px', padding: '4px 20px' }}>

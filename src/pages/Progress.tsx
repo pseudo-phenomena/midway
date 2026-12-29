@@ -1,22 +1,22 @@
 import type { ChangeEvent, CSSProperties } from 'react'
 import { DATA, gold, heroOrder, HEROES, heroOf, iconAt, INDEX, itemAt, pct, portraitAt, tabLook } from '../data.ts'
-import { Slants } from '../parts.tsx'
+import { Face, Slants } from '../parts.tsx'
 import { points } from '../points.ts'
 import type { Go, ProgressTab } from '../route.ts'
-import { flip, type Mark, type State, type Update } from '../store.ts'
+import { flip, type Mark, type Proof, type State, type Update } from '../store.ts'
 import { TASKS } from '../tasks.ts'
 
 const TITLES: Record<ProgressTab, [string, string]> = {
-  have: ['Which heroes do you have?', 'Tap to change. Draft only suggests these.'],
-  beat: ['Who have you beaten Puppet King with?', 'Wins on difficulty 5 or higher count. All 31 earns the Cosmic Chaos Baby Roshan.'],
-  ant: ['Which antiques have you built?', '22 earns 10 Dark Carnival Sacks. All 26 earns 10 more.'],
+  have: ['Which heroes do you have?', 'Your runs fill this in. Tap to change. Draft only suggests these.'],
+  beat: ['Who have you beaten Puppet King with?', 'Your wins on difficulty 5 or higher fill this in. All 31 earns the Cosmic Chaos Baby Roshan.'],
+  ant: ['Which antiques have you built?', 'Your runs fill this in. 22 earns 10 Dark Carnival Sacks. All 26 earns 10 more.'],
   sou: ['Which souvenirs have you collected?', 'They count once you beat the first boss. All of them earns 10 Dark Carnival Sacks.'],
   pts: ['How many upgrade points have you earned?', 'Slide to your total to see where to spend them. 40 earns a chat wheel line, 80 earns the Dark Carnival Ward.'],
-  ach: ['Everything else', 'Tap what you have finished.']
+  ach: ['Everything else', 'Tap what you have finished. Difficulty wins fill in from your runs.']
 }
 
-export function progressView(s: State, t: ProgressTab, update: Update, go: Go) {
-  const tap = (k: Mark, id: string) => () => update(q => flip(q, k, id))
+export function progressView(s: State, t: ProgressTab, update: Update, go: Go, proved: Proof = {}) {
+  const tap = (k: Mark, id: string) => () => update(q => flip(q, k, id, proved))
   const card = (k: ProgressTab, label: string, n: number, of: number) => {
     const on = t === k
     return { label, n, of, on, box: on ? 'hot' : 'up', pct: Math.min(100, n / of * 100) + '%', track: '#4A5259', fill: '#FFFFFF', tap: () => go('progress', k) }
@@ -51,16 +51,16 @@ export function progressView(s: State, t: ProgressTab, update: Update, go: Go) {
   }
 }
 
-export function Progress({ s, tab, update, go }: { s: State; tab: ProgressTab; update: Update; go: Go }) {
-  const v = progressView(s, tab, update, go)
+export function Progress({ s, tab, update, go, proved, avatar, linked }: { s: State; tab: ProgressTab; update: Update; go: Go; proved: Proof; avatar: string; linked: boolean }) {
+  const v = progressView(s, tab, update, go, proved)
 
   return (
     <>
       <section className="beam band" aria-label="Your progress">
-      <span className="av" aria-hidden="true"><svg viewBox="0 0 64 64"><use href="#av0" /></svg></span>
+      <Face src={avatar} />
       <div className="bt">
         <h1>Your progress</h1>
-        <span className="bn">Tap what you have. It stays in this browser</span>
+        <span className="bn">{linked ? 'Your runs fill in most of this. Tap to fix the rest' : 'Tap what you have, or add yourself on History'}</span>
       </div>
     </section>
       <div className="m-two c6" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '20px' }}>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { HERO_OPTIONS, type ROLE, type RoleKey } from './data.ts'
 
 type Role = (typeof ROLE)[RoleKey]
@@ -11,6 +12,18 @@ export function HeroPicker({ label, value, name, onPick }: { label: string; valu
       <select aria-label={label} value={value} onChange={e => onPick(e.target.value)}>
         {HERO_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
+    </span>
+  )
+}
+
+/** Someone's square Steam picture, or a blank one. */
+export function Face({ src, size }: { src: string; size?: string }) {
+  const [broken, setBroken] = useState('')
+  return (
+    <span className="av" style={{ width: size, height: size }} aria-hidden="true">
+      {src && broken !== src
+        ? <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(src)} />
+        : <svg viewBox="0 0 64 64"><use href="#av0" /></svg>}
     </span>
   )
 }
