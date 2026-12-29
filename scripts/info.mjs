@@ -104,9 +104,11 @@ function stats(id) {
 }
 
 // these three are given to every ability in the same steps, so they are percentages
-const AUGMENT_WORDS = { additional_levels: 'LEVELS', abilitycooldown: '%COOLDOWN REDUCTION', abilitymanacost: '%MANA COST REDUCTION', abilitychargerestoretime: '%CHARGE TIME REDUCTION', abilitycastrange: 'CAST RANGE' }
+const AUGMENT_WORDS = { additional_levels: 'LEVELS', abilitycooldown: '%SPELL COOLDOWN', abilitymanacost: '%SPELL MANA COST', abilitychargerestoretime: '%SPELL CHARGE TIME', abilitycastrange: 'CAST RANGE' }
 
-const info = { items: {}, souvenirs: {}, augments: {}, abilities: {}, events: {} }
+const LESS = new Set(['abilitycooldown', 'abilitymanacost', 'abilitychargerestoretime'])
+
+const info = { items: {}, souvenirs: {}, augments: {}, events: {} }
 for (const id of Object.keys(details.items)) {
   const real = 'item_' + id, t = tip(real, '_description')
   info.items[id] = [stats(real), t ? describe(real, t) : []]
@@ -123,27 +125,22 @@ for (const [id, [name, of, , kind]] of Object.entries(details.augments)) {
   if (kind === 1) {
     // these go in an item and say what they do themselves
     const t = tip(real, '_description')
-    if (t) { info.abilities[id] = describe(real, t).map(([, text]) => ['', text]); info.augments[[name, of, kind].join('|')] = [[], id] } else gaps.push(real + ' has nothing')
+    if (t) { info.augments[[name, of, kind].join('|')] = [[], describe(real, t).map(p => p[1]).join('\n')] } else gaps.push(real + ' has nothing')
     continue
   }
-  let target = ''
   for (const [ability, vals] of Object.entries(things[real]?.abilityvalues ?? {})) {
-    if (ability === 'affix_bonus_pct') { target = id.replace('support_ability_', ''); lines.push(['Stronger augments', spread(vals), '%']) }
+    if (ability === 'affix_bonus_pct') { lines.push(['Stronger augments', spread(vals), '%']) }
     if (typeof vals !== 'object') continue
-    target ||= ability
     for (const [k, v] of Object.entries(vals)) {
       const raw = typeof v === 'object' ? v.value : v
       if (raw === undefined || /^[0. ]*$/.test(raw)) continue
       const label = AUGMENT_WORDS[k] ?? tip(ability, '_' + k)
       if (!label) gaps.push(ability + ' label ' + k)
-      lines.push([sentence(label ? plain(label).replace(/^%?[+-]?/, '').replace(/\s*:$/, '') : k.replace(/^ability/, '').replaceAll('_', ' ')), spread(raw).replace(/^(0 \/ )+/, ''), label?.replace(/<[^>]*>/g, '').startsWith('%') ? '%' : ''])
+      lines.push([sentence(label ? plain(label).replace(/^%?[+-]?/, '').replace(/\s*:$/, '') : k.replace(/^ability/, '').replaceAll('_', ' ')), (LESS.has(k) ? '-' : '') + spread(raw).replace(/^(0 \/ )+/, ''), label?.replace(/<[^>]*>/g, '').startsWith('%') ? '%' : ''])
     }
   }
-  const t = target && tip(target, '_description')
   if (!lines.length) gaps.push(real + ' has no numbers')
-  if (!t) gaps.push(real + ' has no description, target ' + target)
-  info.augments[[name, of, kind].join('|')] = [lines, target]
-  if (t) info.abilities[target] ??= describe(target, t)
+  info.augments[[name, of, kind].join('|')] = [lines, '']
 }
 for (const [name, id] of Object.entries({ Grow: 'tubby_grow', Shrink: 'tubby_shrink', 'Cooldown Reduction': 'tonko_cooldown_reduction', 'Area of Effect': 'tonko_aoe_bonus', 'Spell Amplification': 'zappy_spell_amp', 'Magic Resistance': 'zappy_magic_resistance' })) {
   const t = say['npc_dota_dark_carnival_funhouse_event_npc_' + id + '_description']

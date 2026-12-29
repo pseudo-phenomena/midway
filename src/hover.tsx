@@ -7,28 +7,73 @@ interface Info {
   /** [stat lines, what it does] */
   items: Record<string, [string[], Part[]]>
   souvenirs: Record<string, Part[]>
-  /** "name|ability|kind" to [[what changes, by how much at each rarity, unit], ability id] */
+  /** "name|ability|kind" to [[what changes, by how much at each rarity, unit], what it does if it fits any item] */
   augments: Record<string, [[string, string, string][], string]>
-  abilities: Record<string, Part[]>
   events: Record<string, string>
 }
 /** Loads on its own, so the pages do not wait for it. */
 const loadInfo = () => import('./data/info.json').then(m => m.default as unknown as Info)
 
-const Parts = ({ parts = [] }: { parts?: Part[] }) => parts.map(([head, text], i) => <p key={i}>{head && <b>{head}{text && '\n'}</b>}{text}</p>)
+const RARITY = [['Common', '#4ADE80'], ['Uncommon', '#60A5FA'], ['Rare', '#E05CF0'], ['Legendary', '#FBBF24']]
 
-function PlainInfo({ title, sub, lines = [], parts }: { title: string; sub?: string; lines?: { label: string; by: string }[]; parts?: Part[] }) {
+/** "0.5 / 1 / 1.5 / 2" in the colors of the rarities. Shorter lists start at a higher rarity. */
+function Tiers({ text }: { text: string }) {
+  const all = text.split(' / ')
+  if (all.length < 2 || all.length > 4) return <b>{text}</b>
+  return all.map((t, i) => <span key={i}>{i > 0 && ' / '}<b style={{ color: RARITY[4 - all.length + i][1] }}>{t}</b></span>)
+}
+
+/** Numbers stand out, the way the game does it. */
+const Numbers = ({ text, tiers }: { text: string; tiers?: boolean }) => text.split(/((?<![\w.])[+-]?\d+(?:\.\d+)?(?: ?\/ ?\d+(?:\.\d+)?)*(?:%|x\b|s\b)?)/).map((t, i) => i % 2 ? tiers ? <Tiers key={i} text={t} /> : <b key={i}>{t}</b> : t)
+
+/** Long paragraphs break between sentences, so no block runs past about three lines. */
+export function blocks(text: string): string[] {
+  return text.split('\n').flatMap(line => {
+    const out: string[] = []
+    for (const s of line.split(/(?<=[.!?]) (?=[A-Z])/)) {
+      const last = out.length - 1
+      if (last >= 0 && out[last].length + s.length < 130) out[last] += ' ' + s; else out.push(s)
+    }
+    return out
+  }).filter(Boolean)
+}
+
+const Row = ({ label, by }: { label: string; by: string }) => <span className="tl"><span>{label}</span><b>{by}</b></span>
+
+/** "Radius: 1200" becomes a row, the rest becomes paragraphs. */
+const Text = ({ text, tiers }: { text: string; tiers?: boolean }) => blocks(text).map((t, i) => {
+  const row = t.match(/^([A-Z][^:.]{1,30}): ([+-]?\d[^.]{0,22}|[A-Z][\w ]{2,20})$/)
+  return row ? <Row key={i} label={row[1]} by={row[2]} /> : <p key={i}><Numbers text={t} tiers={tiers} /></p>
+})
+
+const Parts = ({ parts = [], line, tiers }: { parts?: Part[]; line?: boolean; tiers?: boolean }) => parts.map(([head, text], i) => {
+  const [, kind, name] = head.match(/^(\w+): (.+)$/) ?? [null, '', head.replace(/:$/, '')]
+  return (
+    <div key={i} className={line || i || head ? 'ts cut' : 'ts'}>
+      {head && <span className="th"><b>{name}</b>{kind && <span>{kind}</span>}</span>}
+      <Text text={text} tiers={tiers} />
+    </div>
+  )
+})
+
+function PlainInfo({ title, parts = [] }: { title: string; parts?: Part[] }) {
   return (
     <>
       <span className="tt">{title}</span>
-      {lines.length > 0 && (
-        <div>
-          {lines.map((l, i) => <span key={i} className="tl"><span>{l.label}</span><b>{l.by}</b></span>)}
-          {lines.some(l => l.by.includes('/')) && <span style={{ fontSize: '14px', color: '#A6B0B8' }}>Goes up with rarity</span>}
-        </div>
-      )}
-      {sub && <b>{sub}</b>}
       <Parts parts={parts} />
+    </>
+  )
+}
+
+function AugmentInfo({ title, lines, text }: { title: string; lines: { label: string; by: string }[]; text: string }) {
+  // augments for souvenirs start at Rare
+  const most = Math.max(0, ...[...lines.map(l => l.by), text.match(/\d[\d.]*(?: \/ [\d.]+)+/)?.[0] ?? ''].map(t => t.split(' / ').length))
+  return (
+    <>
+      <span className="tt">{title}</span>
+      {lines.length > 0 && <div className="ts" style={{ gap: '3px' }}>{lines.map((l, i) => <span key={i} className="tl"><span>{l.label}</span><span style={{ whiteSpace: 'nowrap' }}><Tiers text={l.by} /></span></span>)}</div>}
+      {text && <Parts parts={[['', text]]} tiers />}
+      {most > 1 && <span className="tr">{RARITY.slice(4 - most).map(([name, color]) => <span key={name} style={{ color }}>{name}</span>)}</span>}
     </>
   )
 }
@@ -38,8 +83,8 @@ function ItemInfo({ info, id }: { info: Info; id: string }) {
   return (
     <>
       <span className="tt">{DATA.items[id][0]}</span>
-      {stats.length > 0 && <p>{stats.join('\n')}</p>}
-      <Parts parts={parts} />
+      {stats.length > 0 && <div className="ts" style={{ gap: '2px' }}>{stats.map(t => <span key={t}><Numbers text={t} /></span>)}</div>}
+      <Parts parts={parts} line={stats.length > 0} />
     </>
   )
 }
@@ -133,9 +178,9 @@ function about(info: Info | null, tip: string) {
     case 'i': return <ItemInfo info={info} id={id} />
     case 's': return <PlainInfo title={DATA.souvenirs[id][0]} parts={info.souvenirs[id]} />
     case 'a': {
-      // several can share a card when they change the same ability
-      const all = id.split('\n').map(k => ({ name: k.split('|')[0], ability: k.split('|')[1], lines: info.augments[k]?.[0] ?? [], target: info.augments[k]?.[1] ?? '' }))
-      return <PlainInfo title={all.map(a => a.name).join(', ')} sub={all[0].lines.length ? all[0].ability : ''} lines={all.flatMap(a => a.lines.map(([label, by, unit]) => ({ label, by: by + unit })))} parts={info.abilities[all[0].target]} />
+      // several can share a card when they change the same ability. The ability itself is not explained here
+      const all = id.split('\n').map(k => ({ name: k.split('|')[0], lines: info.augments[k]?.[0] ?? [], text: info.augments[k]?.[1] ?? '' }))
+      return <AugmentInfo title={all.map(a => a.name).join(', ')} lines={all.flatMap(a => a.lines.map(([label, by, unit]) => ({ label, by: by + unit })))} text={all[0].text} />
     }
     default: return <PlainInfo title="Pick one" parts={id.split('|').map(k => [k, info.events[k] ?? ''])} />
   }

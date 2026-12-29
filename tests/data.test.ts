@@ -1,5 +1,6 @@
 import info from '../src/data/info.json'
 import { expect, test } from 'vitest'
+import { blocks } from '../src/hover.tsx'
 import art from '../scripts/art.json'
 import { DATA, FREE, HEROES } from '../src/data.ts'
 
@@ -38,16 +39,22 @@ test('everything shown has a name and the right picture', () => {
 })
 
 test('everything on the Guide has a description', () => {
-  const known = info as unknown as { items: Record<string, unknown[][]>; souvenirs: object; augments: Record<string, [unknown, string]>; abilities: object; events: object }
+  const known = info as unknown as { items: Record<string, unknown[][]>; souvenirs: object; augments: Record<string, [unknown, string]>; events: object }
   const missing: string[] = []
   const need = (ok: unknown, what: string) => { if (!ok) missing.push(what) }
   for (const id of Object.keys(DATA.items)) need(known.items[id]?.some(p => p.length) || id === 'pelt_of_the_old_wolf', id)
   for (const id of Object.keys(DATA.souvenirs)) need(id in known.souvenirs, id)
   for (const h of HEROES) {
-    for (const [name, ability, , , kind] of h.augments) { const a = known.augments[[name, ability, kind].join('|')]; need(a && a[1] in known.abilities, name + ', ' + ability) }
+    for (const [name, ability, , , kind] of h.augments) { const a = known.augments[[name, ability, kind].join('|')]; need(a && ((a[0] as unknown[]).length || a[1]), name + ', ' + ability) }
     for (const [, picks] of h.events) for (const [p] of picks) need(p in known.events, p)
   }
   expect(missing).toEqual([])
   // no number left unfilled and no markup
   expect(JSON.stringify(info).match(/%[a-z_]\w*%|<\/?[a-z]|\{s:/i)).toBeNull()
+})
+
+test('breaking up hover text loses nothing', () => {
+  const all = [info.souvenirs].flatMap(o => Object.values(o as unknown as Record<string, [string, string][]>)).flat().map(p => p[1])
+  for (const text of all) expect(blocks(text).join(' ')).toBe(text.replaceAll('\n', ' '))
+  expect(blocks('Deals 1.5 damage. ' + 'It goes on for a while and then some more until it is long enough to break. '.repeat(2).trim())).toHaveLength(2)
 })

@@ -31,8 +31,13 @@ body{margin:0;background:#1A2025}
 .pop{background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);padding:16px;box-sizing:border-box;z-index:6}
 .tip{position:fixed;z-index:20;width:max-content;max-width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:14px 16px;background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);border-radius:2px;pointer-events:none;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.4;color:#C2CAD1}
 .tip b{color:#fff}
-.tip p{margin:0;white-space:pre-line}
+.tip p{margin:0}
+.tip .ts{display:flex;flex-direction:column;gap:8px}
+.tip .cut{border-top:1px solid #333D45;padding-top:10px}
+.tip .th{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:16px}
+.tip .th span{font-size:13px;font-weight:700;color:#A6B0B8}
 .tip .tt{font-size:18px;font-weight:800;line-height:1.15;color:#fff}
+.tip .tr{display:flex;gap:12px;font-size:13px;font-weight:700}
 .tip .tl{display:flex;justify-content:space-between;gap:14px}
 [data-tip]:not(button){cursor:help}
 .pop .up{background:#1D242A;box-shadow:none}
