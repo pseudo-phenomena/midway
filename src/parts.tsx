@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HERO_OPTIONS, itemCell, type ROLE, type RoleKey } from './data.ts'
+import { HERO_OPTIONS, type ROLE, type RoleKey } from './data.ts'
 
 type Role = (typeof ROLE)[RoleKey]
 
@@ -28,11 +28,11 @@ export function Face({ src, size }: { src: string; size?: string }) {
   )
 }
 
-/** The item that stands for a role, in a ring of the role's color. `quiet` is for a role someone already covers. */
-export function RoleIcon({ role, size, ring = role.c, quiet, glow, label }: { role: Role; size: number; ring?: string; quiet?: boolean; glow?: boolean; label?: string }) {
+/** A role as a white outline in a dark circle. `quiet` is for a role someone already covers, `glow` for one still missing. */
+export function RoleIcon({ role, size, quiet, glow, label }: { role: Role; size: number; quiet?: boolean; glow?: boolean; label?: string }) {
   return (
-    <span className="rico" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label} style={{ width: size, height: size, boxShadow: `0 0 0 2px ${quiet ? '#56616A' : ring}` + (glow ? `, 0 0 10px 3px ${role.c}99` : ''), filter: quiet ? 'grayscale(1) brightness(.75)' : 'none' }}>
-      <span className="si" style={{ backgroundPosition: itemCell(role.cell) }} />
+    <span className="rico" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label} style={{ width: size, height: size, color: quiet ? '#8A959E' : '#FFFFFF', boxShadow: glow ? `0 0 0 2px ${role.c}, 0 0 10px 3px ${role.c}99` : 'none' }}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={role.d} /></svg>
     </span>
   )
 }

@@ -164,7 +164,7 @@ export function Draft({ s, update, go }: { s: State; update: Update; go: Go }) {
             <div className="m-roles" aria-label="Highlight a role" style={{ display: 'flex', gap: '0' }}>
               {v.roleBtns.map(r => (
                 <button key={r.label} className="slant" onClick={r.tap} aria-pressed={r.on} aria-label={r.aria} title={r.aria} style={{ minHeight: '40px', padding: '0 clamp(8px, .68vw, 14px)', borderRadius: '2px', display: 'flex', alignItems: 'center', gap: '7px', fontSize: '15px', fontWeight: '700', background: r.bg, color: r.fg }}>
-                  <RoleIcon role={r.role} size={24} ring={r.on ? '#0A0C0E' : undefined} quiet={!r.miss && !r.on} glow={r.miss && !r.on} />
+                  <RoleIcon role={r.role} size={24} quiet={!r.miss && !r.on} glow={r.miss && !r.on} />
                   {r.label}
                 </button>
               ))}
@@ -180,7 +180,7 @@ export function Draft({ s, update, go }: { s: State; update: Update; go: Go }) {
               <span style={{ position: 'relative', overflow: 'hidden', flex: '1 0 auto', aspectRatio: '16 / 9' }}>
                 <span className="sh" aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '0', height: '100%', minWidth: '100%', aspectRatio: '16 / 9', transform: 'translateX(-50%)', backgroundPosition: h.pos }} />
                 <span style={{ position: 'absolute', left: '0', top: '0', padding: '3px 7px', borderRadius: '0', background: '#0A0C0E', color: '#FFFFFF', fontSize: '15px', fontWeight: '800' }}>{h.wr}</span>
-                <span style={{ position: 'absolute', right: '5px', bottom: '5px', display: 'flex', gap: '6px' }}>
+                <span style={{ position: 'absolute', right: '4px', bottom: '4px', display: 'flex', gap: '4px' }}>
                   {h.roles.map(r => (
                     <RoleIcon key={r.label} role={r} size={22} label={r.label} />
                   ))}
