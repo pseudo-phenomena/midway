@@ -25,6 +25,7 @@ Every push to `main` is tested and then published to GitHub Pages.
 | `src/pages/` | One file per page |
 | `src/store.ts` | What the browser saves, with a version number |
 | `scripts/art.json` | Which Valve picture goes in which cell of the picture sheets. Run `npm run art` after changing it |
+| `src/data/info.json` | What everything does, for the hover cards. Run `npm run info` after a balance patch |
 
 ## Credits
 

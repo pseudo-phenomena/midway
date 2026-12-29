@@ -1,3 +1,4 @@
+import info from '../src/data/info.json'
 import { expect, test } from 'vitest'
 import art from '../scripts/art.json'
 import { DATA, FREE, HEROES } from '../src/data.ts'
@@ -34,4 +35,19 @@ test('everything shown has a name and the right picture', () => {
   for (const [id, [, cell]] of Object.entries(DATA.souvenirs)) expect(art.icons[cell], id).toBeTruthy()
   expect(DATA.antiques.filter(id => !DATA.items[id])).toEqual([])
   expect(Object.values(DATA.souvenirGroups).flat().filter(id => !DATA.souvenirs[id])).toEqual([])
+})
+
+test('everything on the Guide has a description', () => {
+  const known = info as unknown as { items: Record<string, unknown[][]>; souvenirs: object; augments: Record<string, [unknown, string]>; abilities: object; events: object }
+  const missing: string[] = []
+  const need = (ok: unknown, what: string) => { if (!ok) missing.push(what) }
+  for (const id of Object.keys(DATA.items)) need(known.items[id]?.some(p => p.length) || id === 'pelt_of_the_old_wolf', id)
+  for (const id of Object.keys(DATA.souvenirs)) need(id in known.souvenirs, id)
+  for (const h of HEROES) {
+    for (const [name, ability, , , kind] of h.augments) if (kind !== 1) { const a = known.augments[[name, ability, kind].join('|')]; need(a && a[1] in known.abilities, name + ', ' + ability) }
+    for (const [, picks] of h.events) for (const [p] of picks) need(p in known.events, p)
+  }
+  expect(missing).toEqual([])
+  // no number left unfilled and no markup
+  expect(JSON.stringify(info).match(/%[a-z_]\w*%|<\/?[a-z]|\{s:/i)).toBeNull()
 })

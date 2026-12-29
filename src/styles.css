@@ -29,6 +29,12 @@ body{margin:0;background:#1A2025}
 .mw .full{cursor:default}.mw .full:hover{filter:none}
 .mw .form input:not([type=checkbox]){font:inherit;height:44px;box-sizing:border-box;width:100%;padding:0 12px;border:0;border-radius:2px;font-size:17px;font-weight:700;color:#fff}
 .pop{background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);padding:16px;box-sizing:border-box;z-index:6}
+.tip{position:fixed;z-index:20;width:max-content;max-width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:14px 16px;background:#0A0C0E;box-shadow:0 0 0 1px #56616A,0 14px 34px rgba(0,0,0,.75);border-radius:2px;pointer-events:none;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.4;color:#C2CAD1}
+.tip b{color:#fff}
+.tip p{margin:0;white-space:pre-line}
+.tip .tt{font-size:18px;font-weight:800;line-height:1.15;color:#fff}
+.tip .tl{display:flex;justify-content:space-between;gap:14px}
+[data-tip]:not(button){cursor:help}
 .pop .up{background:#1D242A;box-shadow:none}
 .who{overflow-wrap:anywhere}
 .band{position:relative;box-sizing:border-box;min-height:92px;padding:12px 22px 12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}

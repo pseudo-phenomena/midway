@@ -1,3 +1,5 @@
+`info.json` contains text and numbers from Dota 2, owned by Valve.
+
 `midway.json` contains data from these MIT-licensed projects:
 
 - Midway Oracle, https://github.com/ImBIOS/midway-of-madness. Copyright (c) 2026 ImBIOS

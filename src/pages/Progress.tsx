@@ -1,5 +1,6 @@
 import type { ChangeEvent, CSSProperties } from 'react'
 import { DATA, gold, heroOrder, HEROES, heroOf, iconAt, INDEX, itemAt, pct, portraitAt, tabLook } from '../data.ts'
+import { BuildUp, HoverCard } from '../hover.tsx'
 import { Face, Slants } from '../parts.tsx'
 import { points } from '../points.ts'
 import type { Go, ProgressTab } from '../route.ts'
@@ -23,7 +24,7 @@ export function progressView(s: State, t: ProgressTab, update: Update, go: Go, p
   }
   const tile = (k: Mark, id: string, name: string, sub: string, pic: string, pos: string, ar: string, fixed = false) => {
     const on = s[k].includes(id)
-    return { on, name, sub, pic, pos, ar, tb: '#7ED957', box: (on ? 'up' : 'in') + (fixed ? ' full' : ''), fil: on ? 'none' : 'grayscale(1) brightness(.62)', fg: '#FFFFFF', tap: tap(k, id) }
+    return { tip: k === 'ant' ? id : undefined, on, name, sub, pic, pos, ar, tb: '#7ED957', box: (on ? 'up' : 'in') + (fixed ? ' full' : ''), fil: on ? 'none' : 'grayscale(1) brightness(.62)', fg: '#FFFFFF', tap: tap(k, id) }
   }
   const setPoints = (n: number) => update({ pts: Math.max(0, Math.min(80, n)) })
   const isHeroes = t === 'have' || t === 'beat'
@@ -87,7 +88,7 @@ export function Progress({ s, tab, update, go, proved, avatar, linked }: { s: St
       </div>
       {v.isTiles && (<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(146px, 1fr))', gap: '16px' }}>
           {v.tiles.map((t, i) => (
-            <button key={i} className={t.box} onClick={t.tap} aria-pressed={t.on} style={{ padding: '0', borderRadius: '2px', overflow: 'hidden' }}>
+            <button key={i} data-tip={t.tip} className={t.box} onClick={t.tap} aria-pressed={t.on} style={{ padding: '0', borderRadius: '2px', overflow: 'hidden' }}>
               <span className={t.pic} style={{ position: 'relative', aspectRatio: t.ar, backgroundPosition: t.pos, filter: t.fil }}>{t.on && (<span style={{ position: 'absolute', right: '6px', top: '6px', width: '26px', height: '26px', borderRadius: '50%', background: t.tb, display: 'grid', placeItems: 'center' }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0A0C0E" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg></span>)}</span>
               <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '2px', minHeight: '44px', padding: '4px 10px', boxSizing: 'border-box', color: t.fg }}>
                 <span style={{ fontSize: '16px', fontWeight: '700', lineHeight: '1.15' }}>{t.name}</span>
@@ -184,6 +185,7 @@ export function Progress({ s, tab, update, go, proved, avatar, linked }: { s: St
           ))}
         </div>)}
     </section>
+      {v.isTiles && <HoverCard render={id => <BuildUp id={id} />} />}
     </>
   )
 }
