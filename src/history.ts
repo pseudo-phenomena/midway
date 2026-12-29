@@ -16,8 +16,8 @@ export interface Run {
   deaths: number
   items: string[]
   mates: string[]
-  /** Difficulty 1 to 6, set by hand because OpenDota does not have it. 0 is not set. */
-  d: number
+  /** Played on difficulty 5 or higher. Set by hand, because OpenDota does not have it. */
+  hard: boolean
   /** Net worth and Aghanim's Shard take one more call for each run, made when its row comes into view. */
   gold?: number
   shard?: boolean
@@ -43,7 +43,10 @@ export const itemOf = (id: string): [string, number] | undefined => DATA.items[i
 
 const isAvatar = (u: unknown): u is string => typeof u === 'string' && /^https:\/\/avatars\.[a-z.]*steamstatic\.com\/[\w./-]+$/.test(u)
 const hasHero = (h: unknown): h is string => typeof h === 'string' && Object.hasOwn(INDEX, h)
-const isRun = (r: Run) => !!r && Number.isFinite(r.id) && hasHero(r.hero) && Number.isFinite(r.at) && Number.isFinite(r.seconds) && Number.isFinite(r.deaths) && Array.isArray(r.items) && r.items.every(i => typeof i === 'string') && Array.isArray(r.mates) && r.mates.every(hasHero) && [0, 1, 2, 3, 4, 5, 6].includes(r.d)
+const isRun = (r: Run) => !!r && Number.isFinite(r.id) && hasHero(r.hero) && Number.isFinite(r.at) && Number.isFinite(r.seconds) && Number.isFinite(r.deaths) && Array.isArray(r.items) && r.items.every(i => typeof i === 'string') && Array.isArray(r.mates) && r.mates.every(hasHero)
+
+/** The first version kept the exact difficulty, as `d`. */
+const readHard = ({ d, ...r }: Run & { d?: number }): Run => ({ ...r, hard: r.hard === true || (d ?? 0) >= 5 })
 
 /** Reads saved text. Broken parts are dropped, the rest is kept. */
 export function parseHistory(text: string | null): History {
@@ -53,7 +56,7 @@ export function parseHistory(text: string | null): History {
     if (!s || !Array.isArray(s.people)) return out
     for (const p of s.people) if (typeof p?.id === 'string' && /^\d+$/.test(p.id) && !out.people.some(x => x.id === p.id)) out.people.push({ id: p.id, nick: typeof p.nick === 'string' ? p.nick.slice(0, 24) : '', avatar: isAvatar(p.avatar) ? p.avatar : '' })
     const known = (id: unknown) => out.people.some(p => p.id === id)
-    for (const { id } of out.people) if (Array.isArray(s.runs?.[id])) out.runs[id] = s.runs[id].filter(isRun)
+    for (const { id } of out.people) if (Array.isArray(s.runs?.[id])) out.runs[id] = s.runs[id].filter(isRun).map(readHard)
     out.me = known(s.me) ? s.me : ''
     out.view = known(s.view) ? s.view : out.me || out.people[0]?.id || ''
   } catch { return noHistory() }
@@ -72,17 +75,17 @@ export function proof(runs: Run[] = []): Record<Mark, string[]> {
   const won = runs.filter(r => r.win), once = (l: string[]) => [...new Set(l)]
   return {
     have: once(runs.map(r => r.hero)),
-    beat: once(won.filter(r => r.d >= 5).map(r => r.hero)),
+    beat: once(won.filter(r => r.hard).map(r => r.hero)),
     ant: once(runs.flatMap(r => r.items)).filter(k => DATA.antiques.includes(k)),
     sou: [],
-    ach: once(won.filter(r => r.d).map(r => 'd' + r.d))
+    ach: []
   }
 }
 
-/** Newest first. Difficulties already set, and anything loaded one by one, stay put. */
+/** Newest first. What you marked, and anything loaded one by one, stay put. */
 export function merge(old: Run[], loaded: Run[]): { runs: Run[]; added: number[] } {
   const had = new Map(old.map(r => [r.id, r])), got = new Set(loaded.map(r => r.id))
-  const runs = [...loaded.map(r => { const o = had.get(r.id); return o ? { ...r, d: o.d, gold: o.gold, shard: o.shard } : r }), ...old.filter(r => !got.has(r.id))]
+  const runs = [...loaded.map(r => { const o = had.get(r.id); return o ? { ...r, hard: o.hard, gold: o.gold, shard: o.shard } : r }), ...old.filter(r => !got.has(r.id))]
   return { runs: runs.sort((a, b) => b.at - a.at), added: loaded.filter(r => !had.has(r.id)).map(r => r.id) }
 }
 
@@ -106,7 +109,7 @@ export function toRun(m: Row): Run | null {
   const items = [0, 1, 2, 3, 4, 5].map(i => ITEM_IDS[String(m[`item_${i}`])]).filter(Boolean)
   // teammates are kept as heroes only, never who they were
   const mates = Object.entries(m.heroes ?? {}).filter(([slot]) => +slot !== m.player_slot).map(([, p]) => HERO_IDS[p.hero_id]).filter(Boolean)
-  return { id: m.match_id, hero, win: m.radiant_win === m.player_slot < 128, at: m.start_time, seconds: m.duration, deaths: m.deaths ?? 0, items, mates, d: 0 }
+  return { id: m.match_id, hero, win: m.radiant_win === m.player_slot < 128, at: m.start_time, seconds: m.duration, deaths: m.deaths ?? 0, items, mates, hard: false }
 }
 
 /** Why there may be nothing to show. */

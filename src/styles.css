@@ -81,7 +81,6 @@ body{margin:0;background:#1A2025}
 .w2 .step{background:#2C343B;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .w2 .line:disabled{opacity:.4;pointer-events:none}
 .w2 .step:disabled{background:rgba(44,52,59,.4);color:#75808A;box-shadow:none;cursor:default}
-.w2 .ask{box-shadow:0 0 0 2px #FF6046 inset}
 .w2 .next{background:rgba(9,11,13,.84);box-shadow:0 1px 0 rgba(255,255,255,.09) inset,0 3px 10px rgba(0,0,0,.45)}
 .w2 .next>span:first-child{color:#FF8A75}.w2 .next.fin>span:first-child{color:#7ED957}
 .w2 .rng{appearance:none;background:transparent}
@@ -206,7 +205,8 @@ body{margin:0;background:#1A2025}
 .mw .m-kit6{flex:1;width:auto !important;min-width:0}
 .mw .m-kit6>.si{flex:0 1 calc((100% - 25px)/6) !important;width:auto !important;height:auto !important;aspect-ratio:50/37}
 .mw .m-mates>.sh{width:48px !important;height:27px !important}
-.mw .m-mates+select{flex:1;min-width:0;width:auto !important}
+.mw .m-gap{display:none}
+.mw .m-mates+button{flex:1;min-width:0;width:auto !important}
 }
 /* upgrades that wrap to two lines still fit a 1080p screen with browser bars */
 @media (min-width:1192px) and (max-height:1000px){.crow{padding-block:4px !important}}

@@ -3,7 +3,6 @@ import { gold, heroOf, INDEX, itemCell, pct, portraitAt } from '../data.ts'
 import { friendId, type History as Saved, type HistoryStore, itemOf, type Person, type Run } from '../history.ts'
 import { Face } from '../parts.tsx'
 
-const LEVELS = ['Which difficulty?', '1 Clown', '2 Joker', '3 Jester', '4 Harlequin', '5 Puppet King', '6 Insanity']
 const SHARD_CELL = 68
 const PER_PAGE = 10
 
@@ -34,14 +33,14 @@ function cards(runs: Run[]) {
   ]
 }
 
-function rowView(r: Run, isNew: boolean, set?: (d: number) => void) {
+function rowView(r: Run, isNew: boolean, set?: () => void) {
   const waiting = r.gold === undefined
   return {
     id: r.id, run: r, set, name: heroOf(r.hero).name, pos: portraitAt(INDEX[r.hero]), when: when(r.at), res: r.win ? 'Won' : 'Lost', fg: r.win ? '#7ED957' : '#C2CAD1',
     a: Math.round(r.seconds / 60) + ' min, ' + plural(r.deaths, 'death', 'deaths'), b: r.gold ? gold(r.gold) + ' net worth' : '\u00a0',
     items: r.items.flatMap(k => { const i = itemOf(k); return i ? [{ name: i[0], pos: itemCell(i[1]) }] : [] }), mates: r.mates.map(k => ({ name: heroOf(k).name, pos: portraitAt(INDEX[k]) })),
     shardT: waiting ? 'Checking for Aghanim’s Shard' : r.shard ? 'Aghanim’s Shard' : 'No Aghanim’s Shard', shardP: itemCell(SHARD_CELL), shardO: waiting ? 0 : r.shard ? 1 : 0.3, shardF: r.shard ? 'none' : 'grayscale(1)',
-    d: String(r.d), ask: r.d ? '' : 'ask', nu: isNew ? 'up new' : 'up', selBg: r.d ? '#2C343B' : '#0A0C0E', selFg: r.d ? '#FFFFFF' : '#FF6046'
+    nu: isNew ? 'up new' : 'up'
   }
 }
 
@@ -76,11 +75,12 @@ function RunRow({ r: { seen, gone, ...r } }: { r: ReturnType<typeof rowView> & {
           <span key={n} className="sh" role="img" aria-label={m.name} title={m.name} style={{ width: '60px', height: '34px', borderRadius: '2px', backgroundPosition: m.pos }} />
         ))}
       </span>
-      {r.set && (<select className={r.ask} value={r.d} onChange={e => r.set!(+e.target.value)} aria-label="Difficulty of this run" style={{ width: '172px', minHeight: '44px', padding: '0 12px', borderRadius: '2px', fontSize: '16px', fontWeight: '700', background: r.selBg, color: r.selFg }}>
-          {LEVELS.map((o, n) => (
-            <option key={n} value={n}>{o}</option>
-          ))}
-        </select>)}
+      {r.set && (r.run.win
+        ? <button className="in" onClick={r.set} aria-pressed={r.run.hard} style={{ width: '154px', minHeight: '44px', padding: '0 12px', borderRadius: '2px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: '700', color: r.run.hard ? '#FFFFFF' : '#A6B0B8' }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={r.run.hard ? '#7ED957' : '#75808A'} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}><circle cx="12" cy="12" r="10" />{r.run.hard && <path d="M7 12.5l3.5 3.5 6.5-7.5" />}</svg>
+            5 or higher
+          </button>
+        : <span className="m-gap" style={{ width: '154px' }} />)}
     </div>
   )
 }
@@ -111,7 +111,9 @@ export function History({ store }: { store: HistoryStore }) {
   const [draft, setForm] = useState<Form | null>(null)
   const form = draft ?? (h.people.length ? null : blank(true))
   const cur = h.people.find(p => p.id === h.view), me = h.people.find(p => p.id === h.me), mine = !!cur && h.me === h.view
-  const runs = h.runs[h.view] ?? [], un = runs.filter(r => !r.d), here = status.id === h.view ? status : null
+  const runs = h.runs[h.view] ?? [], wins = runs.filter(r => r.win), left = wins.filter(r => !r.hard).map(r => r.id), here = status.id === h.view ? status : null
+  // what the last "mark every win" changed
+  const [undo, setUndo] = useState<number[]>([]), undone = undo.filter(id => runs.some(r => r.id === id && r.hard))
   const box = useRef<HTMLElement>(null), runList = useRef<HTMLElement>(null)
   // a new person, or new runs at the top, starts on the first page again
   const from = h.view + ':' + (runs[0]?.id ?? ''), [at, setAt] = useState({ from, page: 0 })
@@ -154,8 +156,8 @@ export function History({ store }: { store: HistoryStore }) {
     setForm(null)
     setList(people.length > 0)
   }
-  // only your own runs have a difficulty
-  const tag = (ids: number[], d: number) => setH(q => ({ ...q, runs: { ...q.runs, [q.me]: (q.runs[q.me] ?? []).map(r => ids.includes(r.id) ? { ...r, d } : r) } }))
+  // only your own runs can be marked
+  const mark = (ids: number[], hard: boolean) => setH(q => ({ ...q, runs: { ...q.runs, [q.me]: (q.runs[q.me] ?? []).map(r => ids.includes(r.id) ? { ...r, hard } : r) } }))
 
   const formView: FormView | null = form && {
     ...form, can: h.people.length > 0, title: form.old ? 'Edit ' + nameOf(h.people.find(p => p.id === form.old)) : h.people.length ? 'Add someone' : 'Who are you?',
@@ -171,7 +173,7 @@ export function History({ store }: { store: HistoryStore }) {
     arrow: cur ? 'block' : 'none', cur: { id: cur?.id ?? '', avatar: cur?.avatar ?? '' }, open: h.people.length > 0 && (list || !!form), showList: !form, form: formView, nobody: !h.people.length,
     private: !!cur && !runs.length && (!never || busy || !!here), some: runs.length > 0, privateT: empty,
     title: !cur || mine ? 'Your runs' : cur.nick ? whose(cur.nick) + ' runs' : 'Runs for ' + cur.id,
-    note: !cur ? 'Add yourself to load them' : mine ? 'These fill in your Progress' : me ? 'Just looking. Your Progress stays as it is' : 'Just looking. Nobody is marked as you yet',
+    note: !cur ? 'Add yourself to load them' : mine ? 'These fill in your Progress. Mark the wins on difficulty 5 or higher' : me ? 'Just looking. Your Progress stays as it is' : 'Just looking. Nobody is marked as you yet',
     sync: here?.text ?? '', pull: () => { if (cur && !loading) void refresh(cur.id, runs) }, pullO: loading ? 0.55 : 1,
     openList: () => { if (h.people.length) { setList(!list); setForm(null) } }, close: shut, esc: (e: KeyboardEvent) => { if (e.key === 'Escape') shut() }, add: () => edit(null),
     people: [...h.people].sort((a, b) => +(b.id === h.me) - +(a.id === h.me)).map(p => {
@@ -179,8 +181,9 @@ export function History({ store }: { store: HistoryStore }) {
       return { id: p.id, name: nameOf(p), avatar: p.avatar, on, box: on ? 'hot' : 'up', sub: isMe ? 'You' : p.nick ? p.id : 'No nickname', subFg: isMe ? '#FF8A75' : '#A6B0B8', editT: 'Edit ' + nameOf(p), see: () => { put({ view: p.id }); shut(); if (!loading) setStatus({ id: '', text: '', trouble: '', added: [] }) }, edit: () => edit(p) }
     }),
     cards: runs.length ? cards(runs) : [],
-    untagged: mine && un.length > 0, untaggedText: plural(un.length, 'run has', 'runs have') + ' no difficulty.', bulk: (d: number) => { if (d) tag(un.map(r => r.id), d) },
-    rows: runs.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(r => ({ ...rowView(r, !!here?.added.includes(r.id), mine ? d => tag([r.id], d) : undefined), seen: () => want(h.view, r), gone: () => skip(r) }))
+    bulk: !mine || !wins.length ? null : left.length ? () => { setUndo(left); mark(left, true) } : undone.length ? () => { setUndo([]); mark(undone, false) } : null,
+    bulkText: left.length ? 'Mark every win 5 or higher' : 'Undo',
+    rows: runs.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map(r => ({ ...rowView(r, !!here?.added.includes(r.id), mine ? () => { setUndo([]); mark([r.id], !r.hard) } : undefined), seen: () => want(h.view, r), gone: () => skip(r) }))
   }
   return (
     <>
@@ -235,9 +238,7 @@ export function History({ store }: { store: HistoryStore }) {
       {v.some && (<section ref={runList} style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
           <h2 style={{ margin: '0', fontSize: '24px', fontWeight: '700' }}>Runs</h2>
-          {v.untagged && (<label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: '700', color: '#C2CAD1' }}>{v.untaggedText}<select className="in" value="0" onChange={e => v.bulk(+e.target.value)} style={{ minHeight: '44px', padding: '0 12px', borderRadius: '2px', fontSize: '16px', fontWeight: '700', color: '#FFFFFF' }}>
-                {LEVELS.map((o, n) => <option key={n} value={n}>{n ? 'Set all to ' + o : 'Set them all'}</option>)}
-              </select></label>)}
+          {v.bulk && <button className="line" onClick={v.bulk} style={{ minHeight: '44px', padding: '0 18px', fontSize: '16px', fontWeight: '700' }}>{v.bulkText}</button>}
         </div>
         {v.rows.map(r => <RunRow key={r.id} r={r} />)}
         {pages > 1 && (

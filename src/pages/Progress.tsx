@@ -9,11 +9,11 @@ import { TASKS } from '../tasks.ts'
 
 const TITLES: Record<ProgressTab, [string, string]> = {
   have: ['Which heroes do you have?', 'Your runs fill this in. Tap to change. Draft only suggests these.'],
-  beat: ['Who have you beaten Puppet King with?', 'Your wins on difficulty 5 or higher fill this in. All 31 earns the Cosmic Chaos Baby Roshan.'],
+  beat: ['Who have you beaten Puppet King with?', 'Wins you mark as 5 or higher on History fill this in. All 31 earns the Cosmic Chaos Baby Roshan.'],
   ant: ['Which antiques have you built?', 'Your runs fill this in. 22 earns 10 Dark Carnival Sacks. All 26 earns 10 more.'],
   sou: ['Which souvenirs have you collected?', 'They count once you beat the first boss. All of them earns 10 Dark Carnival Sacks.'],
   pts: ['How many upgrade points have you earned?', 'Slide to your total to see where to spend them. 40 earns a chat wheel line, 80 earns the Dark Carnival Ward.'],
-  ach: ['Everything else', 'Tap what you have finished. Difficulty wins fill in from your runs.']
+  ach: ['Everything else', 'Tap what you have finished.']
 }
 
 export function progressView(s: State, t: ProgressTab, update: Update, go: Go, proved: Proof = {}) {
