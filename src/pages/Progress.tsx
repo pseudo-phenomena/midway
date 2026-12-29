@@ -1,6 +1,6 @@
-import { useEffect, useState, type ChangeEvent, type CSSProperties } from 'react'
+import type { ChangeEvent, CSSProperties } from 'react'
 import { DATA, gold, heroOrder, HEROES, heroOf, iconAt, INDEX, itemAt, pct, portraitAt, tabLook } from '../data.ts'
-import { BuildUp, HoverCard, loadInfo, PlainInfo, type Info } from '../hover.tsx'
+import { BuildUp, HoverCard, InfoCard } from '../hover.tsx'
 import { Face, Slants } from '../parts.tsx'
 import { points } from '../points.ts'
 import type { Go, ProgressTab } from '../route.ts'
@@ -42,7 +42,7 @@ export function progressView(s: State, t: ProgressTab, update: Update, go: Go, p
       const list = DATA.souvenirGroups[k], n = list.filter(x => s.sou.includes(x)).length, shared = k === '*'
       return {
         name: shared ? 'Shared by several heroes' : heroOf(k).name, pic: shared ? 'in' : 'sh', pos: shared ? '0 0' : portraitAt(INDEX[k]), span: shared ? '1 / -1' : 'auto', count: n + ' / ' + list.length, fg: n === list.length ? '#7ED957' : '#C2CAD1',
-        items: list.map(x => { const on = s.sou.includes(x); return { tip: x, on, name: DATA.souvenirs[x][0], pos: iconAt(DATA.souvenirs[x][1]), fil: on ? 'none' : 'grayscale(1) brightness(.6)', ring: on ? '3px solid #7ED957' : '0 solid transparent', tap: tap('sou', x) } })
+        items: list.map(x => { const on = s.sou.includes(x); return { tip: 's:' + x, on, name: DATA.souvenirs[x][0], pos: iconAt(DATA.souvenirs[x][1]), fil: on ? 'none' : 'grayscale(1) brightness(.6)', ring: on ? '3px solid #7ED957' : '0 solid transparent', tap: tap('sou', x) } })
       }
     }),
     pts: s.pts, lo: s.pts <= 0, hi: s.pts >= 80, fin: s.pts >= 80 ? 'fin' : '', pp: s.pts / 80 * 100 + '%',
@@ -53,8 +53,6 @@ export function progressView(s: State, t: ProgressTab, update: Update, go: Go, p
 }
 
 export function Progress({ s, tab, update, go, proved, avatar, linked }: { s: State; tab: ProgressTab; update: Update; go: Go; proved: Proof; avatar: string; linked: boolean }) {
-  const [info, setInfo] = useState<Info | null>(null), souvenirs = tab === 'sou'
-  useEffect(() => { if (souvenirs) loadInfo().then(setInfo, () => { /* names still show */ }) }, [souvenirs])
   const v = progressView(s, tab, update, go, proved)
 
   return (
@@ -188,7 +186,7 @@ export function Progress({ s, tab, update, go, proved, avatar, linked }: { s: St
         </div>)}
     </section>
       {v.isTiles && <HoverCard render={id => <BuildUp id={id} />} />}
-      {v.isSouv && <HoverCard render={id => <PlainInfo title={DATA.souvenirs[id][0]} parts={info?.souvenirs[id]} />} />}
+      {v.isSouv && <InfoCard />}
     </>
   )
 }

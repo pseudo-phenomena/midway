@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { DATA, estimate, gold, HEROES, heroOf, iconAt, INDEX, itemAt, num, pair, pct, portraitAt, roles, tabLook } from '../data.ts'
-import { HoverCard, ItemInfo, loadInfo, PlainInfo, type Info } from '../hover.tsx'
+import { InfoCard } from '../hover.tsx'
 import { HeroPicker, RoleTags } from '../parts.tsx'
 import type { State, Update } from '../store.ts'
 
@@ -59,26 +59,9 @@ export function guideView(s: State, tab: Tab) {
   }
 }
 
-/** What a thing does, for its hover card. */
-function about(info: Info | null, tip: string) {
-  if (!info) return null
-  const id = tip.slice(2)
-  switch (tip[0]) {
-    case 'i': return <ItemInfo info={info} id={id} />
-    case 's': return <PlainInfo title={DATA.souvenirs[id][0]} parts={info.souvenirs[id]} />
-    case 'a': {
-      const [name, ability] = id.split('|'), [lines, target] = info.augments[id] ?? [[], '']
-      return <PlainInfo title={name} sub={ability} lines={lines.map(([label, by, unit]) => ({ label, by: by + unit }))} parts={info.abilities[target]} />
-    }
-    default: return <PlainInfo title="Pick one" parts={id.split('|').map(k => [k, info.events[k] ?? ''])} />
-  }
-}
-
 export function Guide({ s, update }: { s: State; update: Update }) {
   const [tab, setTab] = useState<Tab>('souv')
   const v = { ...guideView(s, tab), tabs: TABS.map(([k, label]) => ({ ...tabLook(tab === k), label, tap: () => setTab(k) })) }
-  const [info, setInfo] = useState<Info | null>(null)
-  useEffect(() => { loadInfo().then(setInfo, () => { /* the page works without it */ }) }, [])
   // looking someone up never changes your pick
   const pick = (id: string) => update({ hero: id })
 
@@ -159,7 +142,7 @@ export function Guide({ s, update }: { s: State; update: Update }) {
         </div>
       </section>
     </div>
-      <HoverCard render={tip => about(info, tip)} />
+      <InfoCard />
     </>
   )
 }

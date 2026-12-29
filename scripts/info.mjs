@@ -119,8 +119,13 @@ for (const id of Object.keys(details.souvenirs)) {
   if (t) info.souvenirs[id] = describe(real, t); else gaps.push(real + ' has nothing')
 }
 for (const [id, [name, of, , kind]] of Object.entries(details.augments)) {
-  if (kind === 1) continue
   const real = ('item_dark_carnival_affix_' + id).toLowerCase(), lines = []
+  if (kind === 1) {
+    // these go in an item and say what they do themselves
+    const t = tip(real, '_description')
+    if (t) { info.abilities[id] = describe(real, t).map(([, text]) => ['', text]); info.augments[[name, of, kind].join('|')] = [[], id] } else gaps.push(real + ' has nothing')
+    continue
+  }
   let target = ''
   for (const [ability, vals] of Object.entries(things[real]?.abilityvalues ?? {})) {
     if (ability === 'affix_bonus_pct') { target = id.replace('support_ability_', ''); lines.push(['Stronger augments', spread(vals), '%']) }

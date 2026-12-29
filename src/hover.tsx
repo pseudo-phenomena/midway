@@ -3,7 +3,7 @@ import { DATA, itemAt } from './data.ts'
 
 /** [heading or '', text] */
 type Part = [string, string]
-export interface Info {
+interface Info {
   /** [stat lines, what it does] */
   items: Record<string, [string[], Part[]]>
   souvenirs: Record<string, Part[]>
@@ -12,12 +12,12 @@ export interface Info {
   abilities: Record<string, Part[]>
   events: Record<string, string>
 }
-/** Only the Guide needs this, so it loads on its own. */
-export const loadInfo = () => import('./data/info.json').then(m => m.default as unknown as Info)
+/** Loads on its own, so the pages do not wait for it. */
+const loadInfo = () => import('./data/info.json').then(m => m.default as unknown as Info)
 
 const Parts = ({ parts = [] }: { parts?: Part[] }) => parts.map(([head, text], i) => <p key={i}>{head && <b>{head}{text && '\n'}</b>}{text}</p>)
 
-export function PlainInfo({ title, sub, lines = [], parts }: { title: string; sub?: string; lines?: { label: string; by: string }[]; parts?: Part[] }) {
+function PlainInfo({ title, sub, lines = [], parts }: { title: string; sub?: string; lines?: { label: string; by: string }[]; parts?: Part[] }) {
   return (
     <>
       <span className="tt">{title}</span>
@@ -33,7 +33,7 @@ export function PlainInfo({ title, sub, lines = [], parts }: { title: string; su
   )
 }
 
-export function ItemInfo({ info, id }: { info: Info; id: string }) {
+function ItemInfo({ info, id }: { info: Info; id: string }) {
   const [stats, parts] = info.items[id] ?? [[], []]
   return (
     <>
@@ -99,14 +99,21 @@ export function HoverCard({ render }: { render: (tip: string) => ReactNode }) {
   }, [])
 
   const tip = el?.dataset.tip, body = tip ? render(tip) : null
-  // below the thing, or above it when there is no room
+  // below the thing, above it, or beside it: wherever it fits first
   useLayoutEffect(() => {
     const c = card.current
     if (!c || !el) return
     const place = () => {
-      const r = el.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight, below = r.bottom + EDGE, above = r.top - EDGE - h
-      c.style.left = Math.max(EDGE, Math.min(r.left, document.documentElement.clientWidth - w - EDGE)) + 'px'
-      c.style.top = Math.max(EDGE, below + h <= innerHeight - EDGE ? below : above >= EDGE ? above : innerHeight - h - EDGE) + 'px'
+      const r = el.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight, right = document.documentElement.clientWidth - w - EDGE, bottom = innerHeight - h - EDGE
+      let x = r.left, y = r.bottom + EDGE
+      if (y > bottom) y = r.top - EDGE - h
+      if (y < EDGE) {
+        // too tall for either: beside it, if there is room
+        y = Math.min(r.top, bottom)
+        if (r.right + EDGE <= right) x = r.right + EDGE; else if (r.left - EDGE - w >= EDGE) x = r.left - EDGE - w
+      }
+      c.style.left = Math.max(EDGE, Math.min(x, right)) + 'px'
+      c.style.top = Math.max(EDGE, y) + 'px'
     }
     place()
     el.setAttribute('aria-describedby', 'tip')
@@ -116,4 +123,27 @@ export function HoverCard({ render }: { render: (tip: string) => ReactNode }) {
   }, [el, body])
 
   return body && <div ref={card} id="tip" role="tooltip" className="tip">{body}</div>
+}
+
+/** What a thing does, for its hover card. */
+function about(info: Info | null, tip: string) {
+  if (!info) return null
+  const id = tip.slice(2)
+  switch (tip[0]) {
+    case 'i': return <ItemInfo info={info} id={id} />
+    case 's': return <PlainInfo title={DATA.souvenirs[id][0]} parts={info.souvenirs[id]} />
+    case 'a': {
+      // several can share a card when they change the same ability
+      const all = id.split('\n').map(k => ({ name: k.split('|')[0], ability: k.split('|')[1], lines: info.augments[k]?.[0] ?? [], target: info.augments[k]?.[1] ?? '' }))
+      return <PlainInfo title={all.map(a => a.name).join(', ')} sub={all[0].lines.length ? all[0].ability : ''} lines={all.flatMap(a => a.lines.map(([label, by, unit]) => ({ label, by: by + unit })))} parts={info.abilities[all[0].target]} />
+    }
+    default: return <PlainInfo title="Pick one" parts={id.split('|').map(k => [k, info.events[k] ?? ''])} />
+  }
+}
+
+/** The hover card for pages whose tips say what kind of thing they are: i: item, s: souvenir, a: augment, e: event pick. */
+export function InfoCard() {
+  const [info, setInfo] = useState<Info | null>(null)
+  useEffect(() => { loadInfo().then(setInfo, () => { /* the page works without it */ }) }, [])
+  return <HoverCard render={tip => about(info, tip)} />
 }

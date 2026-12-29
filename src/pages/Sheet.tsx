@@ -1,4 +1,5 @@
 import { DATA, HEROES, iconAt, INDEX, itemAt, portraitAt, roles } from '../data.ts'
+import { InfoCard } from '../hover.tsx'
 import { HeroPicker, RoleTags } from '../parts.tsx'
 import type { State, Update } from '../store.ts'
 
@@ -10,8 +11,8 @@ const WITH_PICTURE = { show: 'block', pad: '8px' }
 
 export function sheetView(id: string) {
   const i = INDEX[id], h = HEROES[i]
-  const item = ([k]: [string, ...unknown[]]) => ({ ...ITEM, pos: itemAt(k), name: DATA.items[k][0], sub: '' })
-  const souvenir = ([k]: [string, ...unknown[]]) => ({ ...SOUVENIR, pos: iconAt(DATA.souvenirs[k][1]), name: DATA.souvenirs[k][0], sub: '' })
+  const item = ([k]: [string, ...unknown[]]) => ({ tip: 'i:' + k, ...ITEM, pos: itemAt(k), name: DATA.items[k][0], sub: '' })
+  const souvenir = ([k]: [string, ...unknown[]]) => ({ tip: 's:' + k, ...SOUVENIR, pos: iconAt(DATA.souvenirs[k][1]), name: DATA.souvenirs[k][0], sub: '' })
   const extra = <T extends object>(x: T) => ({ ...x, ...WITH_PICTURE })
   // one card per ability, with the two upgrades winners took most
   const abilities = new Map<string, { icon: number; tops: string[] }>()
@@ -27,15 +28,15 @@ export function sheetView(id: string) {
     .filter(([name, ability, , , kind]) => kind < 2 && name !== '+1 level' && !cards.some(([k, g]) => k === ability && g.tops.includes(name)))
     .sort((a, b) => b[3] - a[3]).slice(0, 4)
     .map(([name, ability, icon, , kind]) => kind
-      ? { name, sub: '', pic: '', show: 'none', pad: '14px', ar: '1 / 1', rad: '0', pos: '0 0' }
-      : extra({ ...AUGMENT, pos: iconAt(icon), name: name.replace(' and ', ', '), sub: ability.replace(/ \(.*\)/, '') }))
+      ? { tip: 'a:' + [name, ability, kind].join('|'), name, sub: '', pic: '', show: 'none', pad: '14px', ar: '1 / 1', rad: '0', pos: '0 0' }
+      : extra({ tip: 'a:' + [name, ability, kind].join('|'), ...AUGMENT, pos: iconAt(icon), name: name.replace(' and ', ', '), sub: ability.replace(/ \(.*\)/, '') }))
   return {
     name: h.name, roles: roles(h.roles), face: portraitAt(i),
     build: h.common.map(item),
     cols: [
       { title: 'Yoink if offered', rows: h.best.slice(0, 4).map(item), more: h.best.slice(4, 8).map(item).map(extra) },
       { title: 'Souvenirs', rows: souvenirs.slice(0, 4).map(souvenir), more: souvenirs.slice(4, 8).map(souvenir).map(extra) },
-      { title: 'Augments', rows: cards.map(([name, g]) => ({ ...AUGMENT, pos: iconAt(g.icon), name: g.tops.join(', '), sub: name })), more: left }
+      { title: 'Augments', rows: cards.map(([name, g]) => ({ tip: 'a:' + g.tops.map(t => t + '|' + name + '|0').join('\n'), ...AUGMENT, pos: iconAt(g.icon), name: g.tops.join(', '), sub: name })), more: left }
     ]
   }
 }
@@ -45,6 +46,7 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
   // with a hero locked in, changing it here changes your pick too
   const pick = (id: string) => update(q => q.you ? { hero: id, you: id, team: q.team.map(x => x === id ? null : x) } : { hero: id })
   return (
+    <>
     <div style={{ flex: '1', containerType: 'inline-size', display: 'flex', flexDirection: 'column' }}>
     <div className="cstack" style={{ flex: '1', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <section className="beam band sband" aria-label="Your hero">
@@ -60,7 +62,7 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
         <h2 style={{ margin: '0', fontSize: '25px', fontWeight: '800', lineHeight: '1.1' }} className="keep">Normie build</h2>
         <div className="bgrid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '10px' }}>
           {v.build.map((r, i) => (
-            <div key={i} className="m-item up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '66px', boxSizing: 'border-box', borderRadius: '2px', padding: '7px 8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div key={i} data-tip={r.tip} tabIndex={0} className="m-item up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '66px', boxSizing: 'border-box', borderRadius: '2px', padding: '7px 8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span className="si" aria-hidden="true" style={{ position: 'relative', flex: 'none', height: 'clamp(44px, 3.4cqw, 62px)', aspectRatio: '11 / 8', borderRadius: '2px', backgroundPosition: r.pos }} />
               <span style={{ position: 'relative', minWidth: '0', fontSize: 'clamp(16px, 1.2cqw, 22px)', fontWeight: '700', lineHeight: '1.1' }}>{r.name}</span>
             </div>
@@ -73,7 +75,7 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
             <h2 style={{ margin: '0', fontSize: '25px', fontWeight: '800', lineHeight: '1.1' }} className="keep">{c.title}</h2>
             <div className="crows" style={{ flex: '1', display: 'grid', gridTemplateRows: 'repeat(4, 1fr)', gap: '10px' }}>
               {c.rows.map((r, i) => (
-                <div key={i} className="crow up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '74px', boxSizing: 'border-box', borderRadius: '2px', padding: '8px 18px 8px 12px', display: 'flex', alignItems: 'center', gap: '18px' }}>
+                <div key={i} data-tip={r.tip} tabIndex={0} className="crow up" style={{ backgroundImage: SHADE, position: 'relative', overflow: 'hidden', boxShadow: RING, minHeight: '74px', boxSizing: 'border-box', borderRadius: '2px', padding: '8px 18px 8px 12px', display: 'flex', alignItems: 'center', gap: '18px' }}>
                   <span className={r.pic} aria-hidden="true" style={{ position: 'relative', flex: 'none', height: 'clamp(58px, 4.3cqw, 72px)', aspectRatio: r.ar, borderRadius: r.rad, backgroundPosition: r.pos }} />
                   <span style={{ position: 'relative', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '3px' }}>
                     <span style={{ fontSize: 'clamp(19px, 1.35cqw, 24px)', fontWeight: '700', lineHeight: '1.12' }}>{r.name}</span>
@@ -85,7 +87,7 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
             <h3 style={{ margin: '2px 0 -4px', fontSize: '18px', fontWeight: '700', lineHeight: '1.1', color: '#C2CAD1' }}>As a treat</h3>
             <div className="chips" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
               {c.more.map((m, i) => (
-                <span key={i} className="chip in" style={{ minHeight: 'clamp(44px, 3.2cqw, 50px)', boxSizing: 'border-box', borderRadius: '2px', padding: `5px 14px 5px ${m.pad}`, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span key={i} data-tip={m.tip} tabIndex={0} className="chip in" style={{ minHeight: 'clamp(44px, 3.2cqw, 50px)', boxSizing: 'border-box', borderRadius: '2px', padding: `5px 14px 5px ${m.pad}`, display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span className={m.pic} aria-hidden="true" style={{ flex: 'none', display: m.show, height: 'clamp(34px, 2.5cqw, 40px)', aspectRatio: m.ar, borderRadius: m.rad, backgroundPosition: m.pos }} />
                   <span style={{ minWidth: '0', fontSize: 'clamp(15px, 1.12cqw, 20px)', fontWeight: '700', lineHeight: '1.1' }}>{m.name}{m.sub && (<span style={{ display: 'block', marginTop: '1px', fontSize: '13px', color: '#A6B0B8' }}>{m.sub}</span>)}</span>
                 </span>
@@ -96,5 +98,7 @@ export function Sheet({ s, update }: { s: State; update: Update }) {
       </div>
     </div>
   </div>
+    <InfoCard />
+    </>
   )
 }

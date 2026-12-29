@@ -44,7 +44,7 @@ test('everything on the Guide has a description', () => {
   for (const id of Object.keys(DATA.items)) need(known.items[id]?.some(p => p.length) || id === 'pelt_of_the_old_wolf', id)
   for (const id of Object.keys(DATA.souvenirs)) need(id in known.souvenirs, id)
   for (const h of HEROES) {
-    for (const [name, ability, , , kind] of h.augments) if (kind !== 1) { const a = known.augments[[name, ability, kind].join('|')]; need(a && a[1] in known.abilities, name + ', ' + ability) }
+    for (const [name, ability, , , kind] of h.augments) { const a = known.augments[[name, ability, kind].join('|')]; need(a && a[1] in known.abilities, name + ', ' + ability) }
     for (const [, picks] of h.events) for (const [p] of picks) need(p in known.events, p)
   }
   expect(missing).toEqual([])

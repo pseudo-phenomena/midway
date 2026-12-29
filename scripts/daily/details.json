@@ -222,6 +222,7 @@
 "invoker_tornado_dc_base_damage_travel_distance": ["Base damage", "Tornado", 345, 0],
 "invoker_wex_level": ["+1 level", "Wex", 340, 0],
 "item_extra_charge": ["+1 Item Charge", "Item augment", -1, 1],
+"item_active_bonus": ["Stronger item actives", "Item augment", -1, 1],
 "item_stat_bonus": ["More item stats", "Item augment", -1, 1],
 "keeper_of_the_light_blinding_light_AbilityCooldown_AbilityManaCost": ["Cooldown", "Blinding Light", 212, 0],
 "keeper_of_the_light_blinding_light_damage": ["Damage", "Blinding Light", 212, 0],
