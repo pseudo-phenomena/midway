@@ -64,7 +64,7 @@ export type RoleKey = 'F' | 'D' | 'H' | 'C'
 /** c is the glow of a role nobody covers yet, d the icon: a shield, a sword, a healing cross and a spell. */
 export const ROLE: Record<RoleKey, { label: string; c: string; d: string }> = {
   F: { label: 'Frontline', c: '#8FD1E8', d: 'M12 3.2l7 2.7v5.6c0 4.6-2.8 7.6-7 9.4-4.2-1.8-7-4.8-7-9.4V5.9z' },
-  D: { label: 'Damage', c: '#FF7A5F', d: 'M12.8 15.8 3.9 6.9a2.1 2.1 0 0 1 3-3l8.9 8.9M10.9 17.7l6.8-6.8M15.2 15.2l1.6 1.6M18.9 18.9h.01' },
+  D: { label: 'Damage', c: '#FF7A5F', d: 'M13.7 16.7 4.8 7.8a2.1 2.1 0 0 1 3-3l8.9 8.9M11.8 18.6l6.8-6.8M16.1 16.1l1.6 1.6M19.8 19.8h.01' },
   H: { label: 'Healer', c: '#7ED957', d: 'M9.3 4h5.4v5.3H20v5.4h-5.3V20H9.3v-5.3H4V9.3h5.3z' },
   C: { label: 'Control', c: '#F0C75E', d: 'M12 3.5c.9 5.2 3.3 7.6 8.5 8.5-5.2.9-7.6 3.3-8.5 8.5-.9-5.2-3.3-7.6-8.5-8.5 5.2-.9 7.6-3.3 8.5-8.5zM19.5 4.5h.01M4.5 19.5h.01' }
 }

@@ -31,8 +31,13 @@ export function Face({ src, size }: { src: string; size?: string }) {
 /** A role as a white outline in a dark circle. `quiet` is for a role someone already covers, `glow` for one still missing. */
 export function RoleIcon({ role, size, quiet, glow, label }: { role: Role; size: number; quiet?: boolean; glow?: boolean; label?: string }) {
   return (
-    <span className="rico" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label} style={{ width: size, height: size, color: quiet ? '#8A959E' : '#FFFFFF', boxShadow: glow ? `0 0 0 2px ${role.c}, 0 0 10px 3px ${role.c}99` : 'none' }}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={role.d} /></svg>
+    <span className="rico" role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label} style={{ width: size, height: size, color: quiet ? '#8A959E' : '#FFFFFF', filter: glow ? `drop-shadow(0 0 5px ${role.c})` : 'none' }}>
+      {/* circle and symbol are one picture, so rounding to whole pixels cannot push them apart */}
+      <svg viewBox="-18 -18 36 36" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {glow && <circle r="21" fill={role.c} />}
+        <circle r="18" fill="#36424D" />
+        <path d={role.d} transform="scale(.96) translate(-12 -12)" stroke="currentColor" strokeWidth="2.5" />
+      </svg>
     </span>
   )
 }
