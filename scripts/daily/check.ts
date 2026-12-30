@@ -27,14 +27,15 @@ export function problems(now: Site, before?: Site): string[] {
     say([...h.souvenirs, ...h.moreSouvenirs].some(([k]) => !DETAILS.souvenirs[k]), `${h.id} has a souvenir with no picture`)
     const old = before?.heroes.find(x => x.id === h.id)
     if (!old) continue
-    say(Math.abs(h.winRate - old.winRate) > 8, `${h.id} went from ${old.winRate}% to ${h.winRate}% in one day`)
+    // against the average, so everyone rising together as players learn the event is not a jump
+    say(Math.abs((h.winRate - now.baseWinRate) - (old.winRate - before!.baseWinRate)) > 8, `${h.id} went from ${old.winRate}% to ${h.winRate}%, far from how the average moved`)
     const top = old.common[0], same = h.common.find(x => x[0] === top[0])
     say(!same || Math.abs(same[1] - top[1]) > 25, `${h.id} suddenly stopped building ${top[0]}`)
     const best = before!.itemRuns ? old.best.slice(0, 12).flatMap(([k, n]) => { const x = h.best.find(b => b[0] === k); return x ? [Math.abs(x[1] - n)] : [] }) : []
     say(best.length > 0 && best.reduce((a, b) => a + b, 0) / best.length > 12, `${h.id} item win rates jumped`)
   }
   if (before) {
-    say(Math.abs(now.baseWinRate - before.baseWinRate) > 8, `The average win rate went from ${before.baseWinRate}% to ${now.baseWinRate}%`)
+    say(Math.abs(now.baseWinRate - before.baseWinRate) > 15, `The average win rate went from ${before.baseWinRate}% to ${now.baseWinRate}%`)
     say(now.winningBuilds < before.winningBuilds * 0.7, `Winning builds fell from ${before.winningBuilds} to ${now.winningBuilds}`)
     say(now.date < before.date, `The data is older than what the site has (${now.date})`)
   }

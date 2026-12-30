@@ -10,10 +10,10 @@ export const MIN_SECONDS = 30 * 60
 export const KEEP_DAYS = 7
 /** An item needs this many runs with a hero, and this share of the hero's runs. Otherwise rare lucky builds win. */
 export const MIN_RUNS = 40, MIN_SHARE = 0.02
-/** For each day since the last run, and at most in one run: about 3 and a half hours every 6 hours. That is over a quarter of all matches. */
-const DAILY_REQUESTS = 8_800, MOST_REQUESTS = 2_200
+/** For each day since the last run, and at most in one run: about 3 and a half hours every 6 hours. That is about a third of all matches. */
+const DAILY_REQUESTS = 11_200, MOST_REQUESTS = 2_800
 /** Steam answers about one request every 3 seconds, and refuses some even then. There is no hurry. */
-const PAUSE = 5_000
+const PAUSE = 4_000
 /** Net worth steps. Runs are compared with others that had about as much gold. */
 const BANDS = [14_000, 18_000, 22_000, 26_000, 30_000]
 

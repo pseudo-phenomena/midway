@@ -8,10 +8,10 @@ import { json, sleep } from './net.ts'
 
 const API = 'https://api.opendota.com/api/explorer?sql='
 export const FIRST_DAY = '2026-12-10'
-/** The last day OpenDota is asked about. */
-const LAST_DAY = '2026-12-29'
-/** Hours a slice starts at, and how long it is. One minute is about 1,000 runs. */
-const HOURS = [1, 4, 7, 10, 13, 16, 19, 22], SLICE = 60
+/** The last day OpenDota is asked about. Later days have far more runs from Steam. */
+const LAST_DAY = '2026-12-28'
+/** Hours a slice starts at, and how long it is. One minute is about 700 to 2,000 runs. */
+const HOURS = Array.from({ length: 24 }, (_, h) => h), SLICE = 60
 /** Matches take a while to show up there. */
 const LAG = 2 * 3600
 

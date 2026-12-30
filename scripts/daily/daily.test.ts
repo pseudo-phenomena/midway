@@ -94,6 +94,7 @@ test.each<[string, (s: Site) => void]>([
   ['too few winning builds', s => { s.winningBuilds = 40 }],
   ['an item with no picture', s => { s.heroes[0].best[0][0] = 'mystery_box' }],
   ['a big jump', s => { s.heroes[0].winRate += 20 }],
+  ['a wild average', s => { s.baseWinRate += 20; for (const h of s.heroes) h.winRate += 20 }],
   ['a missing daily win rate', s => { s.meta.heroes.axe.pop() }],
   ['an empty list', s => { s.heroes[0].best = [] }],
   ['older data than before', s => { s.date = '2026-12-01' }]
@@ -101,6 +102,13 @@ test.each<[string, (s: Site) => void]>([
   const s = good()
   breakIt(s)
   expect(problems(s, good())).not.toEqual([])
+})
+
+test('everyone winning more together is not a jump', () => {
+  const s = good()
+  s.baseWinRate += 10
+  for (const h of s.heroes) h.winRate += 13
+  expect(problems(s, good())).toEqual([])
 })
 
 test('a flaky Steam is skipped over, and a dead one is reported without the key', async () => {
@@ -153,16 +161,16 @@ test('daily win rates: only missing slices are asked for, and a failed one is as
     const rates: Rates = {}, opts = { pause: 0 }
     broken = at('2026-12-11') - 12 * 3600 + 4 * 3600
     await collectRates(rates, at('2026-12-12'), opts)
-    expect(rates['2026-12-10'].hours).toHaveLength(8)
-    expect(rates['2026-12-11'].hours).toEqual([1, 7, 10, 13, 16, 19, 22])
+    expect(rates['2026-12-10'].hours).toHaveLength(24)
+    expect(rates['2026-12-11'].hours).toEqual([...Array(24).keys()].filter(h => h !== 4))
     // matches of the last two hours may not be in yet, and later days have not happened
-    expect(rates['2026-12-12'].hours).toEqual([1, 4, 7])
+    expect(rates['2026-12-12'].hours).toEqual([...Array(10).keys()])
     expect(Object.keys(rates)).toHaveLength(3)
     asked.length = 0
     const was = broken; broken = -1
     await collectRates(rates, at('2026-12-12'), opts)
     expect(asked).toEqual([was])
-    const l = rateLines(rates, 400)
+    const l = rateLines(rates, 1100)
     expect(l.days).toEqual(['2026-12-10', '2026-12-11'])
     expect(l.heroes.axe).toEqual([50, 50])
     expect(l.average[0]).toBeCloseTo((50 + 30 * 30) / 31, 1)
