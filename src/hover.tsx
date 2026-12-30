@@ -118,20 +118,13 @@ function ItemInfo({ info, id }: { info: Info; id: string }) {
   )
 }
 
-/** The items something is built from. */
-export function BuildUp({ id }: { id: string }) {
-  const parts = DATA.items[id][3].filter(p => typeof p === 'string')
-  return (
-    <>
-      <Top pic="item" pos={itemAt(id)} title={DATA.items[id][0]}><span>Built from</span></Top>
-      {parts.map((p, i) => (
-        <span key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 700, color: '#FFFFFF' }}>
-          <span className="si" style={{ flex: 'none', width: '46px', height: '34px', borderRadius: '2px', backgroundPosition: itemAt(p) }} />{DATA.items[p][0]}
-        </span>
-      ))}
-    </>
-  )
-}
+/** Only what something is built from, for pages that do not explain items. */
+export const BuildUp = ({ id }: { id: string }) => (
+  <>
+    <Top pic="item" pos={itemAt(id)} title={DATA.items[id][0]} />
+    <Parts of={DATA.items[id][3]} />
+  </>
+)
 
 const EDGE = 8
 
