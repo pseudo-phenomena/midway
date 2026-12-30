@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, vi } from 'vitest'
 import { problems, type Site } from './check.ts'
 import { span } from './dates.ts'
-import { FINISHED, IDS } from './details.ts'
+import { DETAILS, FINISHED, IDS } from './details.ts'
 import { builds, type Replay } from './replays.ts'
 import { collectRates, rateLines, type Rates } from './rates.ts'
 import { collect, count, type Days, itemRates, type Match, prune } from './steam.ts'
@@ -187,4 +187,15 @@ test('short runs count for the daily win rate but not for items', () => {
   count(days, [match(), match({ duration: 700, radiant_win: false }), match({ duration: 100 }), match({ game_mode: 22 })], rates)
   expect(rates).toEqual({ '2026-12-28': { hours: [], heroes: { axe: [2, 1] } } })
   expect(days['2026-12-28'].runs).toBe(1)
+})
+
+test('a run counts for the day it finished, and a new day waits until it is half over', () => {
+  const days: Days = {}, rates: Rates = {}, midnight = Date.parse('2026-12-29T00:00:00Z') / 1000
+  count(days, [match({ start_time: midnight - 600 }), match({ start_time: midnight - 3000 })], rates)
+  expect(Object.keys(rates).sort()).toEqual(['2026-12-28', '2026-12-29'])
+  expect(days['2026-12-29'].runs).toBe(1)
+  const all = { hours: [], heroes: Object.fromEntries(Object.keys(DETAILS.heroes).map(h => [h, [400, 200] as [number, number]])) }
+  const two: Rates = { '2026-12-28': all, '2026-12-29': all }
+  expect(rateLines(two, 300, midnight + 11 * 3600).days).toEqual(['2026-12-28'])
+  expect(rateLines(two, 300, midnight + 13 * 3600).days).toEqual(['2026-12-28', '2026-12-29'])
 })

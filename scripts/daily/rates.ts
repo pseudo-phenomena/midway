@@ -54,8 +54,9 @@ export async function collectRates(rates: Rates, now = Date.now() / 1000, { minu
 const round = (n: number) => Math.round(n * 10) / 10
 
 /** The days, the average on each, and each hero's win rate on each. A day needs enough runs, or the line jumps about. */
-export function rateLines(rates: Rates, least = 300) {
-  const days = Object.keys(rates).sort().filter(d => Object.keys(DETAILS.heroes).every(h => (rates[d].heroes[h]?.[0] ?? 0) >= least))
+export function rateLines(rates: Rates, least = 300, now = Date.now() / 1000) {
+  // a day that has only begun says little, so it waits until it is half over
+  const days = Object.keys(rates).sort().filter(d => now >= start(d) + DAY / 2 && Object.keys(DETAILS.heroes).every(h => (rates[d].heroes[h]?.[0] ?? 0) >= least))
   const all = days.map(d => Object.values(rates[d].heroes).reduce((a, h) => [a[0] + h[0], a[1] + h[1]], [0, 0]))
   return {
     days, average: all.map(([n, w]) => round(w / n * 100)),

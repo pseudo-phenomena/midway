@@ -28,13 +28,17 @@ export type Days = Record<string, Day>
 
 const empty = (): Bands => Array(2 * (BANDS.length + 1)).fill(0)
 
-/** Longer runs count for the items. If given, `rates` gets every real run. */
+/**
+ * Longer runs count for the items. If given, `rates` gets every real run.
+ * A run belongs to the day it finished. By the day it started, a new day would only have the short runs at first, which are mostly losses.
+ */
 export function count(days: Days, matches: Iterable<Match>, rates?: Rates) {
   for (const m of matches) {
     if (m.game_mode !== 19 || m.lobby_type !== 12) continue
-    if (rates && m.duration >= REAL_RUN) for (const p of m.players) { const id = HERO_BY_DOTA.get(p.hero_id); if (id) addRun(rates, day(m.start_time), id, 1, m.radiant_win ? 1 : 0) }
+    const date = day(m.start_time + m.duration)
+    if (rates && m.duration >= REAL_RUN) for (const p of m.players) { const id = HERO_BY_DOTA.get(p.hero_id); if (id) addRun(rates, date, id, 1, m.radiant_win ? 1 : 0) }
     if (m.duration < MIN_SECONDS) continue
-    const d = days[day(m.start_time)] ??= { runs: 0, heroes: {} }
+    const d = days[date] ??= { runs: 0, heroes: {} }
     d.runs++
     for (const p of m.players) {
       const id = HERO_BY_DOTA.get(p.hero_id)
