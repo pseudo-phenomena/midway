@@ -46,6 +46,7 @@ body{margin:0;background:#1A2025}
 .tip .tu,.tip .tq,.tip .tr{padding:0 4px}
 .tip .tf{display:flex;flex-direction:column;gap:5px}
 .tip .tp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.recipe{background:#2C343B url(/art/recipe.webp) 0 0/100% 100% no-repeat}
 .tip .tp .item{flex:none;width:46px;height:34px;border-radius:2px}
 .tip .tq{display:flex;flex-direction:column;gap:1px}
 .tip .ts{background:#1E282D;border-radius:2px;overflow:hidden}

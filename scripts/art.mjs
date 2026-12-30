@@ -1,4 +1,4 @@
-// Builds the four picture sheets in public/art from Valve's own image server.
+// Builds the four picture sheets and the recipe picture in public/art from Valve's own image server.
 // Run it with `npm run art` when art.json changes. The site only uses the results.
 // Paths starting with extra/ are event pictures Valve's server does not have.
 import { mkdir, readFile } from 'node:fs/promises'
@@ -57,6 +57,8 @@ const cutout = ({ id, scale, x, y }) => async () => {
 await Promise.all([
   sheet('portraits', 8, 4, 256, 144, art.portraits.map(id => fit(valve(`heroes/${id}.png`), 256, 144)), { quality: 84 }),
   sheet('items', 20, 10, 88, 64, art.items.map(p => p && fit(valve(p), 88, 64)), { quality: 88 }),
+  // on its own, because the item sheet is full
+  sheet('recipe', 1, 1, 88, 64, [fit(valve('items/recipe.png'), 88, 64)], { quality: 88 }),
   sheet('icons', 20, 19, 96, 96, art.icons.map(p => p && fit(valve(p), 96, 96)), { quality: 84 }),
   sheet('cutouts', 8, 4, 320, 280, art.cutouts.map(cutout), { quality: 86, alphaQuality: 90 })
 ])
