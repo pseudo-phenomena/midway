@@ -1,4 +1,5 @@
 // Counts item win rates from Valve's own list of matches. Only heroes, items and results are kept, never who played.
+import { type Bands, compare, players, round } from './compare.ts'
 import { DETAILS, FINISHED, HERO_BY_DOTA, IDS } from './details.ts'
 import { day } from './dates.ts'
 import { addRun, REAL_RUN, type Rates } from './rates.ts'
@@ -21,8 +22,6 @@ export interface Match {
   match_seq_num: number; start_time: number; duration: number; radiant_win: boolean; game_mode: number; lobby_type: number
   players: ({ hero_id: number; net_worth?: number; aghanims_scepter?: number } & Record<string, unknown>)[]
 }
-/** Runs and wins for each net worth step: [runs, wins, runs, wins, ...] */
-type Bands = number[]
 export interface Day { runs: number; heroes: Record<string, { all: Bands; items: Record<string, Bands> }> }
 export type Days = Record<string, Day>
 
@@ -54,7 +53,9 @@ export function count(days: Days, matches: Iterable<Match>, rates?: Rates) {
 }
 
 const add = (a: Bands, b: Bands) => a.map((n, i) => n + b[i])
-const total = (b: Bands) => b.reduce((n, x, i) => i % 2 ? n : n + x, 0)
+const total = players
+/** Runs with and without an item it takes for a fair comparison. */
+const ITEM_SURE = 150
 
 /**
  * Win rate of each item for each hero, best first. Richer teams win more, so a plain rate flatters expensive items.
@@ -79,6 +80,26 @@ export function itemRates(days: Days): Record<string, [string, number, number][]
       return [k, Math.round(rate * 1000) / 10, total(b)] as [string, number, number]
     })
     return [id, rates.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))]
+  }))
+}
+
+/** [item, change in win rate, percent of runs that had it, runs] */
+export type ItemChange = [string, number, number, number]
+/** For each hero, the win rate with each item minus the win rate without it at equal gold, best first. */
+export function itemChanges(days: Days): Record<string, ItemChange[]> {
+  return Object.fromEntries(Object.keys(DETAILS.heroes).map(id => {
+    let all = empty()
+    const items: Record<string, Bands> = {}
+    for (const h of Object.values(days).map(d => d.heroes[id])) {
+      if (!h) continue
+      all = add(all, h.all)
+      for (const [k, b] of Object.entries(h.items)) items[k] = add(items[k] ?? empty(), b)
+    }
+    const runs = total(all)
+    return [id, Object.entries(items).flatMap(([k, b]): ItemChange[] => {
+      const { change, sure } = compare(b, all), n = total(b)
+      return sure < ITEM_SURE || n < runs * MIN_SHARE ? [] : [[k, change, round(100 * n / runs), n]]
+    }).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))]
   }))
 }
 

@@ -1,9 +1,11 @@
 // Nothing is published unless it passes. The site then stays on the last good copy.
 import { DETAILS } from './details.ts'
+import type { AugmentChange, SouvenirChange, StartRate } from './found.ts'
+import type { ItemChange } from './steam.ts'
 
 type Share = [string, number, number?]
-interface Hero { id: string; winRate: number; builds: number; common: Share[]; best: Share[]; souvenirs: Share[]; moreSouvenirs: Share[]; augments: [string, string, number, number, number][]; events: unknown[]; souvenirItems: Record<string, string[]> }
-export interface Site { date: string; runDates: string; itemDates: string; itemRuns?: number; baseWinRate: number; runs: number; winningBuilds: number; heroes: Hero[]; pairs: number[][]; meta: { days: string[]; average: number[]; heroes: Record<string, number[]> } }
+interface Hero { id: string; winRate: number; builds: number; common: Share[]; best: Share[]; souvenirs: Share[]; moreSouvenirs: Share[]; augments: [string, string, number, number, number][]; events: unknown[]; souvenirItems: Record<string, string[]>; itemChanges?: ItemChange[]; startRates?: StartRate[]; souvenirChanges?: SouvenirChange[]; augmentChanges?: AugmentChange[] }
+export interface Site { date: string; runDates: string; itemDates: string; itemRuns?: number; baseWinRate: number; runs: number; winningBuilds: number; found?: { runs: number; started: number; date: string }; heroes: Hero[]; pairs: number[][]; meta: { days: string[]; average: number[]; heroes: Record<string, number[]> } }
 
 export function problems(now: Site, before?: Site): string[] {
   const out: string[] = []
@@ -21,6 +23,7 @@ export function problems(now: Site, before?: Site): string[] {
   for (const h of now.heroes) {
     const lists = [h.common, h.best, h.souvenirs, h.moreSouvenirs].flat()
     say(![h.winRate, ...lists.map(x => x[1]), ...h.augments.map(a => a[3])].every(pct), `${h.id} has a number that is not between 0 and 100`)
+    say(!!h.itemChanges && (h.itemChanges.length < 8 || h.itemChanges.some(([k, n]) => !DETAILS.items[k] || !Number.isFinite(n) || Math.abs(n) > 40)), `${h.id} has too few item comparisons, or a wild one`)
     say(h.builds < 20, `${h.id} has only ${h.builds} winning builds`)
     say(h.common.length < 6 || h.best.length < 8 || h.souvenirs.length < 8 || h.augments.length < 16 || !h.events.length, `${h.id} has a list that is too short`)
     say([...h.common, ...h.best].some(([k]) => !DETAILS.items[k]) || Object.values(h.souvenirItems).flat().some(k => !DETAILS.items[k]), `${h.id} has an item with no picture`)

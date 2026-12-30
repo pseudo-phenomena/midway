@@ -29,6 +29,14 @@ export interface Hero {
   events: EventPick[]
   /** Souvenir id to the items winners had with it. */
   souvenirItems: Record<string, string[]>
+  /** [item, win rate with it minus without it at equal gold in points, percent of runs that had it, runs], best first. Every difficulty. */
+  itemChanges: [string, number, number, number][]
+  /** [souvenir, win rate of runs started with it, that minus the other starts, percent of players who did, players], best first. Puppet King or harder. */
+  startRates: [string, number, number, number, number][]
+  /** [souvenir, win rate with it minus without it in points, percent of players who had it, players], best first. Puppet King or harder, final round reached. */
+  souvenirChanges: [string, number, number, number][]
+  /** [name, ability or souvenir, icon, change, percent who had it, kind, players], best first. An upgrade to a souvenir is compared with others who had it. */
+  augmentChanges: [string, string, number, number, number, number, number][]
 }
 
 interface Data {
@@ -40,6 +48,8 @@ interface Data {
   baseWinRate: number
   runs: number
   winningBuilds: number
+  /** Runs behind the souvenir and augment changes, and the day the last of them came in. */
+  found: { runs: number; started: number; date: string }
   heroes: Hero[]
   /** pairs[a][b - a - 1] is how much heroes a and b lift each other, in tenths of a percent. */
   pairs: number[][]
@@ -80,7 +90,8 @@ export const INDEX: Record<string, number> = Object.fromEntries(HEROES.map((h, i
 export const heroOf = (id: string) => HEROES[INDEX[id]]
 export const FREE = HEROES.filter(h => h.free).map(h => h.id)
 export const HERO_OPTIONS = HEROES.map(h => ({ id: h.id, name: h.name })).sort((a, b) => a.name.localeCompare(b.name))
-export const DATA_DATE = new Date(DATA.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+export const shortDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+export const DATA_DATE = shortDate(DATA.date)
 
 export type RoleKey = 'F' | 'D' | 'H' | 'C'
 /** c is the glow of a role nobody covers yet, d the icon: a shield, a sword, a healing cross and a spell. */

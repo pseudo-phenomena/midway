@@ -7,11 +7,11 @@ export class TooFast extends Error {
 }
 
 /** Downloads a file, trying a few times. `name` is what errors say, so a key in the address never reaches the log. */
-export async function download(url: string, name = url, tries = 4): Promise<Buffer> {
+export async function download(url: string, name = url, tries = 4, headers?: Record<string, string>): Promise<Buffer> {
   for (let n = 1; ; n++) {
     let problem: string, wait = -1
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) })
       if (res.ok) return Buffer.from(await res.arrayBuffer())
       problem = 'answered ' + res.status
       if (res.status === 429) wait = (Number(res.headers?.get('retry-after')) || 0) * 1000
@@ -24,4 +24,4 @@ export async function download(url: string, name = url, tries = 4): Promise<Buff
   }
 }
 
-export const json = async (url: string, name?: string, tries?: number) => JSON.parse((await download(url, name, tries)).toString('utf8'))
+export const json = async (url: string, name?: string, tries?: number, headers?: Record<string, string>) => JSON.parse((await download(url, name, tries, headers)).toString('utf8'))

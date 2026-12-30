@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { expect, test, vi } from 'vitest'
 import { problems, type Site } from './check.ts'
 import { span } from './dates.ts'
 import { DETAILS, FINISHED, IDS } from './details.ts'
+import { changes, collectFound, countRuns, nothing, pack, type ParsedRun, unpack } from './found.ts'
 import { builds, type Replay } from './replays.ts'
 import { collectRates, rateLines, type Rates } from './rates.ts'
-import { collect, count, type Days, itemRates, type Match, prune } from './steam.ts'
+import { collect, count, type Days, itemChanges, itemRates, type Match, prune } from './steam.ts'
 import { trends } from './trends.ts'
 
 const AXE = 2, BLINK = 1, SATANIC = 156
@@ -206,4 +208,90 @@ test('a run counts for the day it finished, and a new day waits until it is half
   const two: Rates = { '2026-12-28': all, '2026-12-29': all }
   expect(rateLines(two, 300, midnight + 11 * 3600).days).toEqual(['2026-12-28'])
   expect(rateLines(two, 300, midnight + 13 * 3600).days).toEqual(['2026-12-28', '2026-12-29'])
+})
+
+const parsed = (id: number, win: boolean, more: { s?: string[]; a?: string[]; gold?: number; diff?: number; mr?: number; start?: string } = {}): ParsedRun => ({
+  id, win, diff: more.diff ?? 5, mr: more.mr ?? 15,
+  p: [{ h: 'npc_dota_hero_axe', s: more.s ?? [], a: Object.fromEntries((more.a ?? []).map(k => [k, 1])), nw: [[600], [more.gold ?? 20_000], null], sr: more.start ? { [more.start]: 0, old_pebble: 4 } : {} }]
+})
+/** `n` runs of which `wins` were won, with ids from `from`. */
+const batch = (from: number, n: number, wins: number, more?: Parameters<typeof parsed>[2]) => Array.from({ length: n }, (_, i) => parsed(from + i, i < wins, more))
+const changesIn = (...runs: ParsedRun[][]) => { const f = nothing(); countRuns(f, new Set(), runs.flat()); return changes(f).axe }
+
+test('match ids survive being packed', () => {
+  const ids = [9_180_000_000, 5, 9_170_300_215, 9_170_300_216, 133]
+  expect([...unpack(pack(ids))]).toEqual(ids.sort((a, b) => a - b))
+  expect(unpack('')).toEqual(new Set())
+})
+
+test('souvenir runs count once, and only hard ones that reached the last round', () => {
+  const f = nothing(), seen = new Set<number>()
+  countRuns(f, seen, [parsed(1, true), parsed(1, true), parsed(2, true, { diff: 4 }), parsed(3, false, { mr: 14 })])
+  countRuns(f, seen, [parsed(1, true), parsed(4, false)])
+  expect([f.runs, f.started]).toEqual([2, 3])
+})
+
+test('a souvenir is judged by win rate, not by how many have it', () => {
+  const c = changesIn(batch(0, 1000, 400, { s: ['old_pebble'] }), batch(2000, 400, 320, { s: ['raging_rotor'] }), batch(3000, 199, 199, { s: ['keen_beacon'] }))
+  // 199 players are too few to say anything
+  expect(c.souvenirChanges.map(s => s[0])).toEqual(['raging_rotor', 'old_pebble'])
+  expect(c.souvenirChanges[0][1]).toBeGreaterThan(0)
+  expect(c.souvenirChanges[1][1]).toBeLessThan(0)
+})
+
+test('a souvenir gets no credit for rich runs', () => {
+  const c = changesIn(...[[31_000, 0.8, 900, 400], [9_000, 0.2, 400, 900]].flatMap(([gold, rate, with_, without], i) => [
+    batch(i * 10_000, with_, with_ * rate, { s: ['old_pebble'], gold }), batch(i * 10_000 + 5_000, without, without * rate, { gold })]))
+  expect(c.souvenirChanges[0][1]).toBeCloseTo(0, 5)
+})
+
+test('an upgrade to a souvenir is compared with others who had the souvenir', () => {
+  const upgrade = 'relic_raging_rotor_duration'
+  const key = Object.keys(DETAILS.augments).find(k => k.startsWith('relic_') && DETAILS.augments[k][1] === DETAILS.souvenirs.raging_rotor[0]) ?? upgrade
+  const c = changesIn(batch(0, 500, 400, { s: ['raging_rotor'], a: [key] }), batch(1000, 500, 400, { s: ['raging_rotor'] }), batch(2000, 1000, 200))
+  expect(c.souvenirChanges[0][1]).toBeGreaterThan(20)
+  expect(c.augmentChanges[0][3]).toBeCloseTo(0, 5)
+})
+
+test('a broken archive never loses what was counted, and its files are tried again', async () => {
+  const real = globalThis.fetch, name = 'runs2-20261226-1143-00.jsonl.gz'
+  let file: Buffer = gzipSync([1, 2, 3].map(i => JSON.stringify(parsed(i, true))).join('\n')), asked = 0
+  globalThis.fetch = (async (url: string) => {
+    if (url.includes('/download/')) { asked++; return new Response(new Uint8Array(file)) }
+    return Response.json(url.includes('/assets') ? [{ name }, { name: 'win_model.json' }] : { id: 7 })
+  }) as typeof fetch
+  try {
+    const f = nothing(), good = file
+    file = Buffer.from('not a zip')
+    expect(await collectFound(f)).toHaveLength(1)
+    file = gzipSync('{"another":"shape"}\n')
+    expect(await collectFound(f)).toEqual([name + ': only 0 of 1 runs could be read'])
+    expect(f).toEqual(nothing())
+    file = good
+    expect(await collectFound(f)).toEqual([])
+    expect([f.runs, f.files]).toEqual([3, [name]])
+    asked = 0
+    await collectFound(f)
+    expect([f.runs, asked]).toEqual([3, 0])
+  } finally { globalThis.fetch = real }
+})
+
+test('an item nearly everyone has is not average just because of that', () => {
+  const days: Days = {}
+  // 9 in 10 carry it and win 60%, the rest win 40%. Against everyone that is only 2 points
+  count(days, [...many(5400, { items: [SATANIC] }), ...many(3600, { items: [SATANIC], radiant_win: false }), ...many(400, {}), ...many(600, { radiant_win: false })])
+  const [k, change, share] = itemChanges(days).axe[0]
+  expect([k, share]).toEqual(['satanic', 90])
+  expect(change).toBeGreaterThan(17)
+  expect(change).toBeLessThan(20)
+})
+
+test('starting souvenirs count lost runs that ended early, and only what was there at the start', () => {
+  const c = changesIn(batch(0, 600, 300, { start: 'raging_rotor', mr: 15 }), batch(1000, 600, 0, { start: 'bloody_stew', mr: 6 }), batch(2000, 600, 200, { start: 'bloody_stew' }))
+  expect(c.startRates.map(s => s[0])).toEqual(['raging_rotor', 'bloody_stew'])
+  expect(c.startRates[0][1]).toBeGreaterThan(45)
+  expect(c.startRates[1][1]).toBeLessThan(20)
+  expect(c.startRates[0][2]).toBeGreaterThan(20)
+  expect(c.startRates[1][2]).toBeLessThan(-20)
+  expect(c.startRates[1][4]).toBe(1200)
 })

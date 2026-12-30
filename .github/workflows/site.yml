@@ -30,8 +30,10 @@ jobs:
         run: |
           if git fetch --depth 1 origin data; then
             git show FETCH_HEAD:midway.json > newest.json
-            # data from before the Meta page has no daily win rates, so the ones kept here are used
-            jq -s '.[0] + {meta: (.[0].meta // .[1].meta)}' newest.json src/data/midway.json > both.json
+            # older data has no daily win rates or no with-and-without comparisons, so the ones kept here fill in
+            jq -cs '.[1] as $kept | .[0]
+              | .meta //= $kept.meta | .found //= $kept.found
+              | .heroes |= map(. as $h | ($kept.heroes[] | select(.id == $h.id) | {itemChanges, startRates, souvenirChanges, augmentChanges}) + $h)' newest.json src/data/midway.json > both.json
             mv both.json src/data/midway.json
             npm test
           fi

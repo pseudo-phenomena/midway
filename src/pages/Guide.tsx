@@ -1,147 +1,122 @@
-import { useState } from 'react'
-import { DATA, estimate, gold, HEROES, heroOf, iconAt, INDEX, itemAt, num, pair, pct, portraitAt, roles, tabLook } from '../data.ts'
+import { augments, firstPicks, items, shade, signed, souvenirGroups, staples, type Take, worst } from '../changes.ts'
+import { DATA, estimate, gold, HEROES, heroOf, INDEX, num, pair, pct, portraitAt, roles, shortDate } from '../data.ts'
 import { InfoCard } from '../hover.tsx'
 import { HeroPicker, RoleTags } from '../parts.tsx'
 import type { State, Update } from '../store.ts'
 
-type Tab = 'souv' | 'aug' | 'team'
-interface Line { pic: string; pos: string; name: string; sub: string; wr: string; num: string; w: string; withs: { name: string; pos: string; tip: string }[]; tip?: string }
+/** Always at least four, and past that only things that really help. */
+const top = (l: Take[], n: number) => l.slice(0, n).filter((x, i) => i < 4 || x.by >= .5)
+const less = (rows: Take[]) => rows.map(x => ({ ...x, num: signed(x.by), color: shade(x.by), note: pct(x.had) + ' had it' }))
 
-const line = (pic: string, pos: string, name: string, sub: string, wr: string, n = ''): Line => ({ pic, pos, name, sub, wr, num: n, withs: [], w: pic === 'sh' ? '85px' : '48px' })
-
-function lists(id: string, tab: Tab): { tip: string; lists: { title: string; note: string; rows: Line[] }[] } {
-  const h = heroOf(id), i = INDEX[id]
-  if (tab === 'souv') {
-    const row = ([k, share]: [string, number, number?]) => ({
-      ...line('sq rnd', iconAt(DATA.souvenirs[k][1]), DATA.souvenirs[k][0], '', pct(share)),
-      tip: 's:' + k,
-      withs: (h.souvenirItems[k] ?? []).slice(0, 2).map(x => ({ name: DATA.items[x][0], pos: itemAt(x), tip: 'i:' + x }))
-    })
-    return {
-      tip: 'Out of ' + num(h.builds) + ' winning builds at Puppet King or harder. This is what winners took, not how often it wins. A low number can just mean the game rarely offers it.',
-      lists: [{ title: 'Most taken', note: 'and what it goes with', rows: h.souvenirs.map(row) }, { title: 'Also taken', note: 'and what it goes with', rows: h.moreSouvenirs.slice(0, 8).map(row) }]
-    }
-  }
-  if (tab === 'aug') {
-    const rows = h.augments.filter(a => a[4] !== 1).map(([name, ability, icon, share, kind]) => ({ ...line('sq', iconAt(icon), name, ability, pct(share)), tip: 'a:' + [name, ability, kind].join('|') }))
-    return {
-      tip: 'How many winners had each one by the end, at Puppet King or harder. This is what they took, not how often it wins.',
-      lists: [{ title: 'Most taken', note: '', rows: rows.slice(0, 8) }, { title: 'Then these', note: '', rows: rows.slice(8, 16) }]
-    }
-  }
+export function guideView(s: State) {
+  const h = heroOf(s.hero), i = INDEX[h.id], all = items(h), staple = staples(all)
+  const { own, others } = souvenirGroups(h), aug = augments(h), take = top(others, 4), takeAug = top(aug, 5)
   const mates = HEROES.map((_, j) => j).filter(j => j !== i).map(j => ({ j, e: estimate([i, j]), p: pair(i, j) })).sort((a, b) => b.e - a.e).slice(0, 8)
   return {
-    tip: 'Event picks are from winners at Puppet King or harder. Teammate numbers are win rates across every difficulty.',
-    lists: [
-      { title: 'Best teammates, win rate', note: '', rows: mates.map(m => line('sh', portraitAt(m.j), HEROES[m.j].name, roles(HEROES[m.j].roles).map(r => r.label).join(', '), pct(m.e))) },
-      { title: 'Event picks, winners who chose it', note: '', rows: h.events.map(([round, [first, second]]) => ({ ...line('in', '0 0', first[0], round + '. The rest took ' + second[0], pct(first[1]), round[0]), tip: 'e:' + first[0] + '|' + second[0] })) }
-    ]
-  }
-}
-
-const TABS: [Tab, string][] = [['souv', 'Souvenirs'], ['aug', 'Augments'], ['team', 'Team and events']]
-
-export function guideView(s: State, tab: Tab) {
-  const h = heroOf(s.hero)
-  return {
-    name: h.name, roles: roles(h.roles), face: portraitAt(INDEX[h.id]),
+    name: h.name, roles: roles(h.roles), face: portraitAt(i),
     note: s.you && s.you !== h.id ? 'Just looking. Your pick stays ' + heroOf(s.you).name : 'All the numbers behind the cheat sheet',
-    // cheapest first, since the source does not say when each one was bought
-    steps: [...h.common].sort((a, b) => DATA.items[a[0]][1] - DATA.items[b[0]][1]).map(([k, share]) => {
-      const [name, price, , parts] = DATA.items[k]
-      return {
-        tip: 'i:' + k, pos: itemAt(k), name, wr: pct(share), note: gold(price),
-        parts: parts.map(c => typeof c === 'number' ? { tip: undefined, name: 'Recipe ' + gold(-c), cost: 'Recipe', pic: 'pad', w: '2px', pos: '0 0' } : { tip: 'i:' + c, name: DATA.items[c][0], cost: gold(DATA.items[c][1]), pic: 'si', w: '46px', pos: itemAt(c) })
-      }
-    }),
-    also: h.best.slice(0, 7).map(([k, rate]) => ({ tip: 'i:' + k, name: DATA.items[k][0], pos: itemAt(k), wr: pct(rate) })),
-    ...lists(h.id, tab)
+    ladder: all.map(x => ({ ...x, staple: staple.includes(x), sub: gold(DATA.items[x.tip.slice(2)][1]) + ', ' + pct(x.had) + ' had it' })),
+    souvenirs: [
+      { title: 'Start with', note: 'win rate', rows: firstPicks(h).map(x => ({ ...x, num: pct(x.won), color: '#FFFFFF', note: pct(x.had) + ' of starts' })) },
+      { title: 'Hero souvenirs', note: '', rows: less(own) },
+      { title: 'Take', note: '', rows: less(take) },
+      { title: 'Avoid', note: '', rows: less(worst(others, 4, take)) }
+    ],
+    augments: [
+      { title: 'Take', note: '', rows: less(takeAug) },
+      { title: 'Avoid', note: '', rows: less(worst(aug, 5, takeAug)) }
+    ],
+    mates: mates.map(m => ({ name: HEROES[m.j].name, pos: portraitAt(m.j), sub: roles(HEROES[m.j].roles).map(r => r.label).join(', '), num: pct(m.e) })),
+    events: h.events.map(([round, [first, second]]) => ({ tip: 'e:' + first[0] + '|' + second[0], round: round[0], name: first[0], sub: round + '. The rest took ' + second[0], num: pct(first[1]) }))
   }
 }
+
+type Group = ReturnType<typeof guideView>['souvenirs'][number]
+const Lists = ({ groups }: { groups: Group[] }) => (
+  <div className="gtwo">
+    {groups.map(g => (
+      <div key={g.title} className="glist">
+        <h3>{g.title}{g.note && <span className="wl">{g.note}</span>}</h3>
+        <ul>
+          {g.rows.map(r => (
+            <li key={r.tip} className="gcard" data-tip={r.tip} tabIndex={0}>
+              <span className={r.pic} aria-hidden="true" style={{ backgroundPosition: r.pos }} />
+              <span className="gn">{r.name}{r.sub && <small>{r.sub}</small>}</span>
+              <span className="gv"><b style={{ color: r.color }}>{r.num}</b><small>{r.note}</small></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+)
 
 export function Guide({ s, update }: { s: State; update: Update }) {
-  const [tab, setTab] = useState<Tab>('souv')
-  const v = { ...guideView(s, tab), tabs: TABS.map(([k, label]) => ({ ...tabLook(tab === k), label, tap: () => setTab(k) })) }
+  const v = guideView(s)
   // looking someone up never changes your pick
   const pick = (id: string) => update({ hero: id })
-
   return (
     <>
       <section className="beam band gband" aria-label="Hero to look up">
-      <span className="sh bp" aria-hidden="true" style={{ backgroundPosition: v.face }} />
-      <div className="bt">
-        <h1>
-          <HeroPicker label="Hero to look up" value={s.hero} name={v.name} onPick={pick} />
-        </h1>
-        <span className="bn">{v.note}</span>
-      </div>
-      <RoleTags roles={v.roles} />
-    </section>
-      <div className="gcols" style={{ display: 'flex', flexWrap: 'wrap', gap: '32px', flex: '1' }}>
-      <section style={{ flex: '1 1 560px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div className="m-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', minHeight: '30px' }}>
-          <h2 style={{ margin: '0', fontSize: '22px', fontWeight: '700' }}>What the tryhards finish with</h2>
-          <span style={{ fontSize: '15px', color: '#A6B0B8' }}>% of winners</span>
+        <span className="sh bp" aria-hidden="true" style={{ backgroundPosition: v.face }} />
+        <div className="bt">
+          <h1>
+            <HeroPicker label="Hero to look up" value={s.hero} name={v.name} onPick={pick} />
+          </h1>
+          <span className="bn">{v.note}</span>
         </div>
-        {v.steps.map((r, i) => (
-          <div key={i} className="m-step up" style={{ flex: '1', minHeight: '92px', boxSizing: 'border-box', padding: '10px 18px 10px 12px', borderRadius: '2px', display: 'grid', gridTemplateColumns: '88px minmax(0, 1fr) auto', alignItems: 'center', gap: '16px' }}>
-            <span data-tip={r.tip} tabIndex={0} className="si" role="img" aria-label={r.name} style={{ width: '88px', height: '64px', borderRadius: '2px', backgroundPosition: r.pos }} />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '0' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 12px' }}>
-                <span style={{ fontSize: '20px', fontWeight: '700' }}>{r.name}</span>
-                <span style={{ fontSize: '15px', color: '#A6B0B8' }}>{r.note}</span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
-                {r.parts.map((p, i) => (
-                  <span key={i} data-tip={p.tip} tabIndex={p.tip ? 0 : undefined} className="part" title={p.tip ? undefined : p.name} style={{ height: '34px', display: 'flex', alignItems: 'center', gap: '6px', paddingRight: '6px', fontSize: '14px', fontWeight: '700', color: '#C2CAD1' }}><span className={p.pic} role="img" aria-label={p.name} style={{ width: p.w, height: '34px', borderRadius: '2px', backgroundPosition: p.pos }} />{p.cost}</span>
-                ))}
-              </div>
-            </div>
-            <span style={{ fontSize: '28px', fontWeight: '800' }}>{r.wr}</span>
-          </div>
-        ))}
-        <h3 style={{ margin: '6px 0 0', fontSize: '18px', fontWeight: '700' }}>Broken if you can get it<span style={{ marginLeft: '14px', fontSize: '15px', fontWeight: '500', letterSpacing: '0', textTransform: 'none', color: '#A6B0B8' }}>{DATA.itemRuns ? '% win rate with it, at equal gold' : '% of runs won with it'}</span></h3>
-        <div className="galso" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '12px' }}>
-          {v.also.map((a, i) => (
-            <span key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-              <span data-tip={a.tip} tabIndex={0} className="si" role="img" aria-label={a.name} style={{ width: '72px', height: '52px', borderRadius: '2px', backgroundPosition: a.pos }} />
-              <span style={{ fontSize: '17px', fontWeight: '800' }}>{a.wr}</span>
-              <span aria-hidden="true" style={{ fontSize: '14px', fontWeight: '700', lineHeight: '1.1', textAlign: 'center', color: '#C2CAD1' }}>{a.name}</span>
-            </span>
-          ))}
-        </div>
+        <RoleTags roles={v.roles} />
       </section>
-      <section style={{ flex: '1.1 1 600px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div className="m-tabs" style={{ alignSelf: 'flex-start', display: 'flex', flexWrap: 'wrap', borderRadius: '2px', fontSize: '16px', fontWeight: '700' }}>
-          {v.tabs.map((t, i) => (
-            <button key={i} className="slant" onClick={t.tap} aria-pressed={t.on} style={{ minHeight: '42px', padding: '0 24px', borderRadius: '2px', background: t.bg, color: t.fg }}>{t.label}</button>
-          ))}
-        </div>
-        <p style={{ margin: '0', fontSize: '16px', lineHeight: '1.45', color: '#C2CAD1' }}>{v.tip}</p>
-        <div style={{ flex: '1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
-          {v.lists.map((l, i) => (
-            <div key={i} className="glist" style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '0' }}>
-              <h3 style={{ margin: '0', fontSize: '18px', fontWeight: '700' }}>{l.title}<span className="wl">{l.note}</span></h3>
-              {l.rows.map((r, i) => (
-                <div key={i} className="grow up" style={{ minHeight: '64px', boxSizing: 'border-box', padding: '7px 14px 7px 9px', borderRadius: '2px', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: '12px' }}>
-                  <span data-tip={r.tip} tabIndex={r.tip ? 0 : undefined} className={r.pic} role="img" aria-label={r.name} style={{ width: r.w, height: '48px', borderRadius: '2px', display: 'grid', placeItems: 'center', fontWeight: '800', backgroundPosition: r.pos }}>{r.num}</span>
-                  <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '0' }}>
-                    <span style={{ fontSize: '17px', fontWeight: '700', lineHeight: '1.2' }}>{r.name}</span>
-                    <span className="gsub">{r.sub}</span>
-                    <span className="withs">
-                      {r.withs.map((i, i11) => (
-                        <span key={i11} data-tip={i.tip} tabIndex={0} className="wchip"><span className="si" aria-hidden="true" style={{ backgroundPosition: i.pos }} />{i.name}</span>
-                      ))}
-                    </span>
-                  </span>
-                  <span style={{ fontSize: '22px', fontWeight: '800' }}>{r.wr}</span>
-                </div>
+      <p className="gnote">
+        Numbers are win rate with it minus win rate without it, in points, for this hero at similar gold.
+        Items come from every difficulty, {DATA.itemDates}. Souvenirs and augments come from {num(DATA.found.runs)} runs at Puppet King or harder, up to {shortDate(DATA.found.date)}.
+      </p>
+      <div className="gcols">
+        <div className="gside">
+          <section className="cbox gitems">
+            <h2>What to buy, best to worst</h2>
+            <ol>
+              {v.ladder.map((r, i) => (
+                <li key={r.tip} className="lad" data-tip={r.tip} tabIndex={0}>
+                  <span className="lr">{i + 1}</span>
+                  <span className="si" aria-hidden="true" style={{ backgroundPosition: r.pos }} />
+                  <span className="gn"><span>{r.name}{r.staple && <i className="staple">Staple</i>}</span><small>{r.sub}</small></span>
+                  <span className="lb" aria-hidden="true"><i style={{ [r.by < 0 ? 'right' : 'left']: '50%', width: Math.min(50, Math.abs(r.by) * 3.6) + '%', background: shade(r.by) }} /></span>
+                  <b style={{ color: shade(r.by) }}>{signed(r.by)}</b>
+                </li>
               ))}
-            </div>
-          ))}
+            </ol>
+          </section>
+          <section className="cbox">
+            <h2>Event picks<span className="wl">% of winners who chose it</span></h2>
+            <ul className="gevents">
+              {v.events.map(e => (
+                <li key={e.tip + e.round} className="gcard" data-tip={e.tip} tabIndex={0}>
+                  <span className="in ground" aria-hidden="true">{e.round}</span>
+                  <span className="gn">{e.name}<small>{e.sub}</small></span>
+                  <span className="gv"><b>{e.num}</b></span>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-      </section>
-    </div>
+        <div className="gside">
+          <section className="cbox"><h2>Souvenirs</h2><Lists groups={v.souvenirs} /></section>
+          <section className="cbox"><h2>Augments</h2><Lists groups={v.augments} /></section>
+          <section className="cbox">
+            <h2>Best teammates<span className="wl">win rate together</span></h2>
+            <ul className="gmates">
+              {v.mates.map(m => (
+                <li key={m.name} className="gcard gmate">
+                  <span className="sh" aria-hidden="true" style={{ backgroundPosition: m.pos }} />
+                  <span className="gn">{m.name}<small>{m.sub}</small></span>
+                  <span className="gv"><b>{m.num}</b></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
       <InfoCard />
     </>
   )

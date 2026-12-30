@@ -1,9 +1,10 @@
-import { DATA, DATA_DATE, META, num } from '../data.ts'
+import { DATA, DATA_DATE, META, num, shortDate } from '../data.ts'
 
 const CREDITS = [
   { title: 'Numbers', rows: [
     { what: META.runs ? 'Pair win rates' : 'Hero and pair win rates', who: 'Midway Oracle by ImBIOS', url: 'https://github.com/ImBIOS/midway-of-madness', how: num(DATA.runs) + ' public runs at every difficulty, ' + DATA.runDates + ', counted from OpenDota.', tag: 'MIT license' },
-    { what: 'Builds, souvenirs, augments and event picks', who: 'Midway of Madness Plus by Umid Sodikov', url: 'https://github.com/umidsodikov/midway-of-madness-plus', how: 'What players had at the end of ' + num(DATA.winningBuilds) + ' winning replays at Puppet King or harder, up to ' + DATA_DATE + '.', tag: 'MIT license' },
+    { what: 'Souvenir and augment win rates', who: 'DC Build Brain and Midway of Madness Plus', url: 'https://github.com/umidsodikov/midway-of-madness-plus/releases/tag/replay-archive', how: 'Our own count of ' + num(DATA.found.runs) + ' public runs at Puppet King or harder, won and lost, up to ' + shortDate(DATA.found.date) + '. Each is compared at similar gold and difficulty.', tag: 'Credited' },
+    { what: 'Event picks', who: 'Midway of Madness Plus by Umid Sodikov', url: 'https://github.com/umidsodikov/midway-of-madness-plus', how: 'What players had at the end of ' + num(DATA.winningBuilds) + ' winning replays at Puppet King or harder, up to ' + DATA_DATE + '.', tag: 'MIT license' },
     DATA.itemRuns
       ? { what: 'Item win rates', who: 'Steam Web API', url: 'https://steamcommunity.com/dev', how: 'Our own count of ' + num(DATA.itemRuns) + ' public runs of 30 minutes or more, ' + DATA.itemDates + '. Each item is compared at equal gold, since richer teams win more.', tag: 'Steam' }
       : { what: 'Item win rates', who: 'Midway of Madness wiki', url: 'https://midway-of-madness-wiki.pages.dev/', how: 'About 2 million runs at every difficulty, ' + DATA.itemDates + ', counted with the Steam Web API.', tag: 'Credited' },
