@@ -257,12 +257,11 @@ body{margin:0;background:#1A2025}
 .lad{flex:none;display:grid;grid-template-columns:22px 58px minmax(0,1.2fr) minmax(80px,1fr) 52px;align-items:center;gap:12px;min-height:48px;box-sizing:border-box;padding:3px 12px 3px 6px;border-radius:2px;background:rgba(9,11,13,.84)}
 .lad>:nth-child(2){height:42px;border-radius:2px}.lad>.sq,.lad>.plus{width:42px;justify-self:center}.lad>.rnd{border-radius:50%}.lr{text-align:right;font-size:15px;color:#A6B0B8}.lad>b{text-align:right;font-size:19px;font-weight:800}
 .lad:focus-visible,.gcard:focus-visible{outline:3px solid #FF6046;outline-offset:-3px}
-/* wide rows: only the left side, with the picture and text, opens the hover card. Small chips open it anywhere */
-.lad,.gevents .gcard,.cshop .ct{position:relative;isolation:isolate;pointer-events:none}
-:is(.lad,.gevents .gcard,.cshop .ct)::before{content:"";position:absolute;inset:0 50% 0 0;z-index:-1;pointer-events:auto}
-.lad::before{right:60%}
-:is(.lad,.gevents .gcard,.cshop .ct)>:not(b,.lb){pointer-events:auto}
-/* the text is only as wide as its words, so the space after it does not count */
+/* wide rows: the hover card opens from the left edge to where the text ends, so each row has its own width. Small chips open it anywhere */
+.lad,.gevents .gcard,.cshop .ct{position:relative;isolation:isolate;overflow:clip;pointer-events:none}
+.lad .gn,.gevents .gn,.cshop .cn{position:relative;pointer-events:auto}
+/* reaches back over the picture and the gaps. The row cuts off what sticks out */
+:is(.lad .gn,.gevents .gn,.cshop .cn)::before{content:"";position:absolute;inset:-40px 0 -40px -200px;z-index:-1}
 .lad .gn{justify-self:start}.gevents .gcard .gn,.cshop .cn{flex:0 1 auto}.gevents .gcard>b,.cshop .ct>b{margin-left:auto}
 .lb{position:relative;height:12px;background:linear-gradient(90deg,transparent calc(50% - 1px),#7C8894 0 calc(50% + 1px),transparent 0)}.lb i{position:absolute;top:0;bottom:0}
 .tag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:2px;background:#39454D;font-style:normal;font-size:12px;line-height:1.2;vertical-align:2px}
