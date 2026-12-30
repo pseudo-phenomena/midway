@@ -91,6 +91,20 @@ function AugmentInfo({ names, of, lines, text }: { names: string[]; of: string; 
 /** "name|ability" to its cell in icons.webp. The ones for any item have no picture. */
 const AUGMENT_ICON = new Map(HEROES.flatMap(h => [...h.augments, ...h.augmentChanges].filter(a => a[2] >= 0).map(([name, of, icon]) => [name + '|' + of, icon] as const)))
 
+/** What an item is built from, as pictures. The recipe has none, so it is its price. */
+function Parts({ of }: { of: (string | number)[] }) {
+  if (!of.length) return null
+  const names = of.map(p => typeof p === 'number' ? 'Recipe ' + gold(-p) : DATA.items[p][0]).join(', ')
+  return (
+    <div className="tu tf">
+      <span>Built from</span>
+      <span className="tp" role="img" aria-label={names}>
+        {of.map((p, i) => typeof p === 'number' ? <span key={i} className="tg"><i />{gold(-p)}</span> : <span key={i} className="si item" style={{ backgroundPosition: itemAt(p) }} />)}
+      </span>
+    </div>
+  )
+}
+
 function ItemInfo({ info, id }: { info: Info; id: string }) {
   const [stats, parts, used, cooldown, mana] = info.items[id] ?? [[], [], '', '', '']
   return (
@@ -99,7 +113,7 @@ function ItemInfo({ info, id }: { info: Info; id: string }) {
       {used && <span className="tu">Ability: <b>{used}</b></span>}
       {stats.length > 0 && <div className="tq">{stats.map(t => <span key={t}><Numbers text={t} /></span>)}</div>}
       <Boxes parts={parts} cooldown={cooldown} mana={mana} />
-      {DATA.items[id][3].length > 0 && <span className="tu">Built from: <b>{DATA.items[id][3].map(p => typeof p === 'number' ? 'Recipe ' + gold(-p) : DATA.items[p][0]).join(', ')}</b></span>}
+      <Parts of={DATA.items[id][3]} />
     </>
   )
 }

@@ -44,6 +44,9 @@ body{margin:0;background:#1A2025}
 .tip .tg{display:flex;align-items:center;gap:6px;font-weight:700;color:#FFD24A}
 .tip .tg i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE891,#D99A1C 75%)}
 .tip .tu,.tip .tq,.tip .tr{padding:0 4px}
+.tip .tf{display:flex;flex-direction:column;gap:5px}
+.tip .tp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tip .tp .item{flex:none;width:46px;height:34px;border-radius:2px}
 .tip .tq{display:flex;flex-direction:column;gap:1px}
 .tip .ts{background:#1E282D;border-radius:2px;overflow:hidden}
 .tip .on{background:#1F2748}
