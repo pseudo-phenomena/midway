@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { signed, type Take } from '../src/changes.ts'
 import { HEROES } from '../src/data.ts'
 import info from '../src/data/info.json'
-import { guideView } from '../src/pages/Guide.tsx'
+import { guideView, type Tab } from '../src/pages/Guide.tsx'
 import { sheetView } from '../src/pages/Sheet.tsx'
 import { fresh } from '../src/store.ts'
 
@@ -30,15 +30,17 @@ test.each(ids)('cheat sheet for %s', id => {
 })
 
 test.each(ids)('guide for %s', id => {
-  const v = guideView({ ...fresh(), role: '', hero: id })
-  expect(falls(v.ladder)).toBe(true)
-  expect(v.ladder.filter(x => x.staple)).toHaveLength(4)
-  for (const g of [...v.souvenirs.slice(0, 3), v.augments[0]]) expect(g.rows.length, g.title).toBeGreaterThanOrEqual(3)
-  for (const [take, avoid] of [v.souvenirs.slice(2), v.augments]) {
-    expect(falls(take.rows)).toBe(true)
-    expect(avoid.rows.every(x => x.by < 0 && !take.rows.some(y => y.tip === x.tip))).toBe(true)
+  const view = (tab: Tab) => guideView({ ...fresh(), role: '', hero: id }, tab), [i, s, a] = [view('items'), view('souv'), view('aug')]
+  for (const v of [i, s, a]) {
+    expect(falls(v.rows)).toBe(true)
+    expect(v.rows.length).toBeGreaterThanOrEqual(10)
+    expect(new Set(v.rows.map(r => r.tip)).size).toBe(v.rows.length)
+    expect(v.rows.filter(x => !known(x))).toEqual([])
   }
-  expect([...v.ladder, ...[...v.souvenirs, ...v.augments].flatMap(g => g.rows)].filter(x => !known(x))).toEqual([])
+  expect(i.rows.filter(r => r.tag === 'Staple')).toHaveLength(4)
+  expect(s.rows.filter(r => r.tag === 'Own').length).toBeGreaterThanOrEqual(3)
+  expect([i, s, a].map(v => v.starts.length)).toEqual([0, 4, 0])
+  expect([i.mates.length, i.events.length]).toEqual([8, 3])
 })
 
 test('changes carry their sign', () => expect([4.25, -0.8, 0].map(signed)).toEqual(['+4.3', '−0.8', '0.0']))

@@ -39,20 +39,13 @@ export function firstPicks(h: Hero) {
 
 const mine = (h: Hero, x: Take) => DATA.souvenirGroups[h.id].includes(x.tip.slice(2))
 const OWNER = new Map(HEROES.flatMap(h => DATA.souvenirGroups[h.id].map(id => [id, h] as const)))
-/** The hero's own souvenirs with the upgrade that helps most, and everyone else's with whose they are. */
-export function souvenirGroups(h: Hero): { own: Take[]; others: Take[] } {
-  const own: Take[] = [], others: Take[] = []
-  for (const x of souvenirs(h)) {
-    if (mine(h, x)) {
-      const up = h.augmentChanges.filter(a => a[5] === 2 && a[1] === x.name && a[3] >= 2).sort((a, b) => b[3] - a[3])[0]
-      own.push({ ...x, sub: up ? 'Best upgrade: ' + up[0] : '' })
-    } else {
-      const who = OWNER.get(x.tip.slice(2))
-      others.push({ ...x, sub: who ? who.name + '’s souvenir' : '' })
-    }
-  }
-  return { own, others }
-}
+/** Every souvenir, best first: the hero's own with the upgrade that helps most, and everyone else's with whose they are. */
+export const rankedSouvenirs = (h: Hero) => souvenirs(h).map(x => {
+  const own = mine(h, x)
+  if (!own) { const who = OWNER.get(x.tip.slice(2)); return { ...x, own, sub: who ? who.name + '’s souvenir' : '' } }
+  const up = h.augmentChanges.filter(a => a[5] === 2 && a[1] === x.name && a[3] >= 2).sort((a, b) => b[3] - a[3])[0]
+  return { ...x, own, sub: up ? 'Best upgrade: ' + up[0] : '' }
+})
 
 /** The worst few that really lower the win rate, worst first, without anything already shown. */
 export const worst = <T extends Take>(all: T[], n: number, shown: Take[] = []): T[] => all.filter(x => x.by < 0 && !shown.some(s => s.tip === x.tip)).slice(-n).reverse()

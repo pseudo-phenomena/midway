@@ -178,9 +178,10 @@ export function HoverCard({ render }: { render: (tip: string) => ReactNode }) {
     place()
     const owner = el.closest('button') ?? el
     owner.setAttribute('aria-describedby', 'tip')
-    addEventListener('scroll', place, { passive: true })
+    // lists that scroll on their own count too
+    addEventListener('scroll', place, { passive: true, capture: true })
     addEventListener('resize', place)
-    return () => { owner.removeAttribute('aria-describedby'); removeEventListener('scroll', place); removeEventListener('resize', place) }
+    return () => { owner.removeAttribute('aria-describedby'); removeEventListener('scroll', place, { capture: true }); removeEventListener('resize', place) }
   }, [el, body])
 
   return body && <div ref={card} id="tip" role="tooltip" className="tip">{body}</div>

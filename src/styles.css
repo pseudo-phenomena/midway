@@ -236,23 +236,31 @@ body{margin:0;background:#1A2025}
 .cs .cfirst,.cskip{grid-template-columns:repeat(2,minmax(0,1fr))}.cs .cskip ul{grid-template-rows:none;align-content:start}
 .cs .crow{grid-template-columns:minmax(0,1fr)}.crow .ct{--p:calc(var(--u)*4.6);flex-direction:row;gap:12px;padding:3px 10px 3px 5px;text-align:left;font-size:17px}.crow .cn{flex:1}
 }
-/* the guide */
-.gnote{margin:0;font-size:16px;line-height:1.4;color:#C2CAD1}
-.gcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
-.gside{display:flex;flex-direction:column;gap:24px;min-width:0}
-.gitems ol{display:flex;flex-direction:column;gap:5px}
-.lad{display:grid;grid-template-columns:22px 55px minmax(0,1.15fr) minmax(80px,1fr) 52px;align-items:center;gap:12px;min-height:48px;box-sizing:border-box;padding:3px 12px 3px 6px;border-radius:2px;background:rgba(9,11,13,.84)}
-.lad .si{width:55px;height:40px;border-radius:2px}.lr{text-align:right;font-size:15px;color:#A6B0B8}.lad>b{text-align:right;font-size:19px;font-weight:800}
+/* the guide: one screen, and only the ranked list scrolls */
+.gcols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:20px}
+/* --m is the least a row on the left needs, by what the window has room for */
+.gteam{--m:clamp(38px,calc((100vh - 352px)/12.5),48px)}
+.gteam ul{flex:8 0 auto;display:grid;grid-auto-rows:minmax(var(--m),1fr);gap:5px}.gteam .gcard{min-height:0;padding-block:0}.gteam .gcard>span:first-child{height:calc(var(--m) - 6px)}.gteam .gevents{flex-grow:3}
+.gteam h2+ul{margin-top:-4px}
+.gcard{display:flex;align-items:center;gap:12px;min-width:0;max-height:64px;box-sizing:border-box;padding:3px 12px 3px 6px;border-radius:2px;background:rgba(9,11,13,.84);box-shadow:0 1px 0 rgba(255,255,255,.09) inset}
+.gcard>span:first-child{width:40px;height:40px;max-height:100%;border-radius:3px}.gcard>.rnd:first-child{border-radius:50%}.gcard>.sh:first-child{width:71px}.ground{flex:none;display:grid;place-items:center;font-weight:800}.gteam .ground:first-child{width:71px}
+.gcard .gn{flex:1}.gcard>b{font-size:20px;font-weight:800}
+.gn{min-width:0;font-size:17px;font-weight:700;line-height:1.1}.gn small{display:block;margin-top:1px;font-size:14px;font-weight:500;color:#A6B0B8}
+.gtabs{display:flex}.gnote{margin:0;font-size:15px;line-height:1.35;color:#C2CAD1}
+.gstarts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.gstarts .gcard>span:first-child{width:36px;height:36px}.gstarts .gcard{gap:8px;min-height:50px;max-height:none;padding-right:9px}.gstarts .gn{font-size:16px}
+.gscroll{flex:1;position:relative;min-height:180px}
+.gscroll ol{position:absolute;inset:0 -12px 0 0;padding-right:8px;overflow-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#7C8894 transparent;display:flex;flex-direction:column;gap:5px}
+.lad{flex:none;display:grid;grid-template-columns:22px 58px minmax(0,1.2fr) minmax(80px,1fr) 52px;align-items:center;gap:12px;min-height:48px;box-sizing:border-box;padding:3px 12px 3px 6px;border-radius:2px;background:rgba(9,11,13,.84)}
+.lad>:nth-child(2){height:42px;border-radius:2px}.lad>.sq,.lad>.plus{width:42px;justify-self:center}.lad>.rnd{border-radius:50%}.lr{text-align:right;font-size:15px;color:#A6B0B8}.lad>b{text-align:right;font-size:19px;font-weight:800}
+.lad:focus-visible,.gcard:focus-visible{outline:3px solid #FF6046;outline-offset:-3px}
 .lb{position:relative;height:12px;background:linear-gradient(90deg,transparent calc(50% - 1px),#7C8894 0 calc(50% + 1px),transparent 0)}.lb i{position:absolute;top:0;bottom:0}
-.staple{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:2px;background:#39454D;font-style:normal;font-size:12px;line-height:1.2;vertical-align:2px}
-.gn{min-width:0;font-size:17px;font-weight:700;line-height:1.15}.gn small,.gv small{display:block;margin-top:2px;font-size:14px;font-weight:500;color:#A6B0B8}
-.gtwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}.glist{display:flex;flex-direction:column;gap:10px;min-width:0}.glist ul{display:flex;flex-direction:column;gap:7px}
-.gcard{display:flex;align-items:center;gap:12px;min-height:62px;box-sizing:border-box;padding:6px 12px 6px 8px;border-radius:2px;background:rgba(9,11,13,.84);box-shadow:0 1px 0 rgba(255,255,255,.09) inset}
-.gcard>span:first-child{width:48px;height:48px;border-radius:3px}.gcard>.rnd:first-child{border-radius:50%}.gmate>.sh:first-child{width:85px}.ground{flex:none;display:grid;place-items:center;font-weight:800}
-.gcard .gn{flex:1}.gv{flex:none;text-align:right;line-height:1.1}.gv b{font-size:21px;font-weight:800}.gv small{font-size:13px}
-.gmates,.gevents{display:grid;gap:7px 20px}.gmates{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(4,auto)}
-@media (max-width:1100px){.gcols{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){.gmates{grid-auto-flow:row;grid-template:none/minmax(0,1fr)}.gtwo{grid-template-columns:minmax(0,1fr)}.cbox{padding:14px 12px}.lad{grid-template-columns:20px 48px minmax(0,1fr) 48px;gap:9px}.lad .si{width:48px;height:35px}.lb{display:none}}
+.tag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:2px;background:#39454D;font-style:normal;font-size:12px;line-height:1.2;vertical-align:2px}
+@media (min-width:860px) and (max-width:1200px){.gstarts{grid-template-columns:repeat(2,minmax(0,1fr))}.gcols{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px}.gteam .sh:first-child,.gteam .ground:first-child{width:54px}.gteam{padding-inline:12px}.gteam .wl{display:none}}
+@media (min-width:860px) and (max-height:820px){.gcols .cbox{gap:8px;padding-block:10px}.gband{min-height:60px;padding-block:5px}.gband .bp{width:89px;height:50px}.gband h1{font-size:30px}.gteam .gn{font-size:16px;line-height:1.02}.gteam .gn small{margin:0;font-size:13px}.gteam ul{gap:4px}.gteam{--m:clamp(30px,calc((100vh - 282px)/12.5),48px)}}
+@media (min-width:860px) and (max-height:700px){.gscroll{min-height:130px}.gteam .gn small{font-size:12px}.gteam .gn{font-size:15px}}
+/* stacked: the whole page scrolls, not a list inside it */
+@media (max-width:859.9px){.gcols{display:flex;flex-direction:column}.gmain{order:-1}.gscroll{min-height:0}.gscroll ol{position:static;padding:0;overflow:visible}.gteam{--m:52px}}
+@media (max-width:640px){.cbox{padding:14px 12px}.gtabs button{flex:1;padding:0 8px !important;text-align:center}.gstarts{grid-template-columns:minmax(0,1fr)}.lad{grid-template-columns:20px 50px minmax(0,1fr) 48px;gap:9px}.lad>.si{height:36px}.lb{display:none}}
 /* the meta page */
 .meta{flex:1;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px}
 .meta h2{margin:0}.meta b{font-weight:800;color:#fff}
