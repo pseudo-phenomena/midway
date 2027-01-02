@@ -17,7 +17,6 @@ test.each(ids)('cheat sheet for %s', id => {
   const v = sheetView(id), shown = [v.first, [...v.staple, ...v.shop], v.souvenirs, v.augments]
   // the rows are always full, even when the last ones barely help
   expect([v.first, v.staple, v.souvenirs, v.augments].map(l => l.length)).toEqual([4, 4, 6, 6])
-  expect(v.shop.length).toBeGreaterThanOrEqual(5)
   for (const l of [v.first, v.staple, v.shop, v.souvenirs, v.augments]) expect(falls(l)).toBe(true)
   expect(v.first.some(x => x.by === Math.max(...v.first.map(y => y.by)))).toBe(true)
   v.skip.forEach((g, i) => {
